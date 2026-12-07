@@ -33,6 +33,11 @@ psql -d <nom_base> -f BD/BD.sql
 psql -d <nom_base> -f BD/initData.sql
 ```
 
+Jeu d'essai facultatif (DS, absences et rattrapages d'exemple) : `BD/initTest.sql`.
+
+Base déjà installée avec l'ancienne version : ne pas rejouer `BD.sql` (il
+supprime les tables), exécuter une seule fois `psql -d <nom_base> -f BD/maj_v2.sql`.
+
 ## Lancement
 
 ```bash
