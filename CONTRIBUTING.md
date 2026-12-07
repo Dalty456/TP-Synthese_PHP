@@ -1,13 +1,20 @@
 # Contribuer
 
-Workflow simple (GitHub Flow) : `main` est toujours fonctionnel, on travaille sur des branches courtes.
+Workflow simple basé sur deux branches protégées :
+
+- `main` : version stable/rendue. **Personne n'y pousse ni n'y merge directement**, sauf via une PR `develop` → `main` (release).
+- `develop` : branche d'intégration. Toutes les branches de travail partent de `develop` et y reviennent par PR.
+
+```
+feat/xxx ──PR──► develop ──PR (release)──► main
+```
 
 ## Branches
 
-Partir de `main` à jour, une branche par tâche :
+Partir de `develop` à jour, une branche par tâche :
 
 ```bash
-git switch main && git pull
+git switch develop && git pull
 git switch -c feat/gestion-etudiants
 ```
 
@@ -26,11 +33,13 @@ docs: mettre à jour le manuel d'installation
 
 ## Pull Requests
 
-1. Pousser la branche et ouvrir une PR vers `main`.
+1. Pousser la branche et ouvrir une PR **vers `develop`** (jamais vers `main`).
 2. Remplir le template (quoi / pourquoi / comment tester).
 3. Au moins **1 relecture** d'un autre membre avant de merger.
 4. Merger (squash conseillé), la branche est supprimée.
-5. Ne jamais pousser directement sur `main`.
+5. La CI (syntaxe PHP + `composer install`) doit être verte pour merger.
+6. Release : quand `develop` est stable, une seule PR `develop` → `main`, relue par un autre membre.
+7. Ne jamais pousser directement sur `main` ni sur `develop`.
 
 ## Règles du projet
 
