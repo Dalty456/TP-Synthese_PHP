@@ -28,3 +28,12 @@ INSERT INTO rattrapage (id_ds, code, date_rattrapage, duree_minutes, heure_debut
 (4, 'bj000004', '2026-01-30', 60, '13:30:00', 'PREVU', 0, 'S104', 'ORAL'),
 (5, 'lb000005', '2026-05-20', 150, '09:00:00', 'PREVU', 0, 'S105', 'PAPIER'),
 (6, 'gq000006', '2026-05-25', 120, '11:00:00', 'PREVU', 0, 'S106', 'ORAL');
+
+-- Etudiants convoques a chaque rattrapage (les absents du DS correspondant)
+INSERT INTO rattrapants (id_rattrapage, codeEtudiant) VALUES
+(1, 'ma000001'), (1, 'db000002'),
+(2, 'cc000003'), (2, 'rs000004'),
+(3, 'ee000005'), (3, 'tg000006'),
+(4, 'ms000007'), (4, 'ph000008'),
+(5, 'li000009'),
+(6, 'cj000010');
