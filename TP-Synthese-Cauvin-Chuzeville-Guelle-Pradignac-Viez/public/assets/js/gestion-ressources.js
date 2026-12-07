@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const semesterSelect = document.getElementById('semester-select');
     const resourcesList = document.getElementById('resources-list');
     const baseUrl = document.body.getAttribute('data-base-url');
+    const teacherResources = JSON.parse(document.getElementById('resources-form').dataset.teacherResources || '[]');
 
     function loadResourcesForSemester(semester) {
         fetch(`${baseUrl}profil/getResourcesBySemester?semester=${encodeURIComponent(semester)}`)
