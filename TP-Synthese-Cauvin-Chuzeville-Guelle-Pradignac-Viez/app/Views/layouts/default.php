@@ -1,18 +1,10 @@
 <?php
-use App\Models\TeachersModel;
+// Les informations de l'utilisateur viennent de la session (remplie à la
+// connexion) : le layout n'interroge plus la base de données.
 $session = session();
-$userFirstName = '';
-$userName = '';
-if ($session->get('connected')) {
-    $model = new TeachersModel();
-    $user = $model->find($session->get('code'));
-    if ($user) {
-        $userFirstName = esc($user['prenom']);
-        $userName = esc($user['nom']);
-    }
-}
+$role = $session->get('fonction');
+$photo = $session->get('photo');
 ?>
-
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -29,61 +21,44 @@ if ($session->get('connected')) {
     <?= $this->renderSection('styles') ?>
 </head>
 
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100" data-base-url="<?= esc(rtrim(site_url(), '/') . '/', 'attr') ?>">
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg my-navbar">
         <div class="container-fluid d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center">
                 <?php $backUrl = $this->renderSection('backUrl'); ?>
                 <?php if (!empty(trim($backUrl))): ?>
-                    <a class="btn btn-square me-2" href="<?= esc($backUrl) ?>"><span class="arrow-left">←</span></a>
+                    <a class="btn btn-square me-2" href="<?= esc($backUrl, 'attr') ?>"><span class="arrow-left">←</span></a>
                 <?php endif; ?>
-                <?php
-                $uri = service('uri');
-                $segment1 = $uri->getTotalSegments() > 0 ? $uri->getSegment(1) : '';
-                ?>
-                <a class="btn btn-custom me-2 <?= ($segment1 == 'rattrapage') ? 'active' : '' ?>" href="<?= base_url('rattrapage') ?>">Rattrapage</a>
-                <a class="btn btn-custom me-2 <?= ($segment1 == 'ds') ? 'active' : '' ?>" href="<?= base_url('ds') ?>">DS</a>
+                <?php $segment1 = uri_string() === '' ? '' : explode('/', uri_string())[0]; ?>
+                <a class="btn btn-custom me-2 <?= ($segment1 == 'rattrapage') ? 'active' : '' ?>" href="<?= site_url('rattrapage') ?>">Rattrapage</a>
+                <a class="btn btn-custom me-2 <?= ($segment1 == 'ds') ? 'active' : '' ?>" href="<?= site_url('ds') ?>">DS</a>
             </div>
             <div class="navbar-title">
                 <?= $this->renderSection('navbarTitle') ?>
             </div>
-            <?php
-            $role = session()->get('fonction');
-            $pageType = $this->renderSection('pageType');
-            ?>
-            <div class="d-flex align-items-center" style="gap: 15px;">
-                <?php if ($pageType === 'ds' && $role == 'DE'): ?>
-                    <a class="btn btn-custom me-2" href="<?= base_url('ds/ajouter') ?>">+ Ajouter un DS</a>
+            <?php $pageType = $this->renderSection('pageType'); ?>
+            <div class="d-flex align-items-center navbar-user">
+                <?php if ($pageType === 'ds' && $role === 'DE'): ?>
+                    <a class="btn btn-custom me-2" href="<?= site_url('ds/ajouter') ?>">+ Ajouter un DS</a>
                 <?php endif; ?>
 
-                <?php if ($userFirstName && $userName): ?>
-                    <div class="navbar-profile-name" style="font-weight:600; color:#222; font-family: 'Itim', cursive; line-height: 1.2; text-align: right;">
-                        <div><?= $userFirstName ?></div>
-                        <div><?= $userName ?></div>
+                <?php if ($session->get('connected')): ?>
+                    <div class="navbar-profile-name">
+                        <div><?= esc($session->get('prenom')) ?></div>
+                        <div><?= esc($session->get('nom')) ?></div>
                     </div>
                 <?php endif; ?>
 
-                <a class="btn btn-custom-profile" href="<?= base_url('profil') ?>">
-                    <?php
-                    $photoUrl = session()->get('photo');
-                    if (empty($photoUrl) && session()->get('connected')) {
-                        $model = new \App\Models\TeachersModel();
-                        $user = $model->find(session()->get('code'));
-                        if (!empty($user['photo'])) {
-                            $photoUrl = $user['photo'];
-                            session()->set('photo', $photoUrl);
-                        }
-                    }
-                    $finalUrl = !empty($photoUrl) ? base_url($photoUrl) : 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png';
-                    ?>
-                    <img class="navbar-profile-img" src="<?= $finalUrl ?>" alt="Profil" />
+                <a class="btn btn-custom-profile" href="<?= site_url('profil') ?>">
+                    <img class="navbar-profile-img" src="<?= esc(!empty($photo) ? base_url($photo) : 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png', 'attr') ?>" alt="Profil" />
                 </a>
             </div>
         </div>
     </nav>
     <!-- Contenu principal -->
     <main class="container my-4 flex-grow-1">
+        <?= $this->include('layouts/_flash') ?>
         <?= $this->renderSection('content') ?>
     </main>
     <!-- Footer -->
@@ -93,15 +68,6 @@ if ($session->get('connected')) {
         </div>
     </footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <!-- Gestion des messages flash en pop-up -->
-    <script>
-        // Messages d'erreur
-        <?php if (session()->getFlashdata('error')): ?>
-            alert('<?= addslashes(session()->getFlashdata('error')) ?>');
-        <?php endif; ?>
-    </script>
-    
     <?= $this->renderSection('scripts') ?>
 </body>
 
