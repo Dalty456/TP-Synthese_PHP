@@ -2,78 +2,93 @@
 
 namespace App\Models;
 
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Model;
 
 class TeachersModel extends Model
 {
     protected $table = 'enseignant';
     protected $primaryKey = 'code';
-    protected $allowedFields = ['code', 'nom', 'prenom', 'email', 'password', 'fonction', 'reset_token', 'reset_expires', 'photo'];
+    protected $allowedFields = [
+        'code', 'nom', 'prenom', 'email', 'password', 'fonction',
+        'reset_token', 'reset_expires', 'remember_token', 'remember_expires', 'photo',
+    ];
     protected $useAutoIncrement = false;
 
     protected $returnType = 'array';
     protected $useSoftDeletes = false;
     protected $useTimestamps = false;
 
-    public function getAllTeachersByResources($resourceId)
+    /**
+     * Recherche un enseignant par son identifiant universitaire ou son email.
+     */
+    public function findByLogin(string $login): ?array
     {
-        return $this->select('enseignant.code, enseignant.nom')
-                    ->join('ds d', 'd.codeenseignant = enseignant.code')
-                    ->where('d.coderessource', $resourceId)
-                    ->findAll();
-    }
-
-    public function getRole()
-    {
-        $fonction = session()->get('code');
-
-        return $this->select('fonction')
-                    ->where('code', $fonction)
-                    ->findAll();
+        return $this->groupStart()
+                        ->where('code', $login)
+                        ->orWhere('email', $login)
+                    ->groupEnd()
+                    ->first();
     }
 
     /**
-     * Récupère tous les professeurs pour un dropdown
+     * Recherche un enseignant par l'empreinte d'un jeton de réinitialisation
+     * encore valide.
+     */
+    public function findByResetToken(string $tokenHash): ?array
+    {
+        return $this->where('reset_token', $tokenHash)
+                    ->where('reset_expires >=', Time::now()->toDateTimeString())
+                    ->first();
+    }
+
+    /**
+     * Recherche un enseignant par l'empreinte d'un jeton « se souvenir de moi »
+     * encore valide.
+     */
+    public function findByRememberToken(string $tokenHash): ?array
+    {
+        return $this->where('remember_token', $tokenHash)
+                    ->where('remember_expires >=', Time::now()->toDateTimeString())
+                    ->first();
+    }
+
+    /**
+     * Crée un jeton de réinitialisation du mot de passe et renvoie sa valeur
+     * en clair (à transmettre par mail). Seule l'empreinte est enregistrée.
+     */
+    public function createResetToken(string $code, int $validityHours = 1): string
+    {
+        $token = bin2hex(random_bytes(32));
+
+        $this->update($code, [
+            'reset_token'   => hash('sha256', $token),
+            'reset_expires' => Time::now()->addHours($validityHours)->toDateTimeString(),
+        ]);
+
+        return $token;
+    }
+
+    /**
+     * Enregistre un nouveau mot de passe et invalide les jetons existants.
+     */
+    public function changePassword(string $code, string $newPassword): bool
+    {
+        return $this->update($code, [
+            'password'         => password_hash($newPassword, PASSWORD_DEFAULT),
+            'reset_token'      => null,
+            'reset_expires'    => null,
+            'remember_token'   => null,
+            'remember_expires' => null,
+        ]);
+    }
+
+    /**
+     * Récupère tous les professeurs pour un dropdown (code => Prénom Nom)
      */
     public function getAllTeachersForDropdown(): array
     {
-        $teachers = $this->select('nom, prenom')->orderBy('nom', 'ASC')->findAll();
-        $dropdown = [];
-        foreach ($teachers as $teacher) {
-            $dropdown[$teacher['nom']] = $teacher['prenom'] . ' ' . $teacher['nom'];
-        }
-        return $dropdown;
-    }
-
-    /**
-     * Récupère tous les noms de professeurs pour la validation
-     */
-    public function getAllTeacherNames(): array
-    {
-        $teachers = $this->select('nom')->findAll();
-        return array_column($teachers, 'nom');
-    }
-
-    /**
-     * Récupère le code d'un professeur par son nom
-     */
-    public function getCodeByName(string $name): ?string
-    {
-        $teacher = $this->where('nom', $name)->first();
-        return $teacher ? $teacher['code'] : null;
-    }
-
-    /**
-     * Récupère les professeurs par ressource pour un dropdown
-     */
-    public function getTeachersByResourceForDropdown(string $resourceCode): array
-    {
-        $teachers = $this->getTeachersByResourceCode($resourceCode);
-        
-        if (empty($teachers)) {
-            return $this->getAllTeachersForDropdown();
-        }
-        
+        $teachers = $this->select('code, nom, prenom')->orderBy('nom', 'ASC')->orderBy('prenom', 'ASC')->findAll();
         $dropdown = [];
         foreach ($teachers as $teacher) {
             $dropdown[$teacher['code']] = $teacher['prenom'] . ' ' . $teacher['nom'];
@@ -82,89 +97,78 @@ class TeachersModel extends Model
     }
 
     /**
-     * Récupère les professeurs par ressource pour AJAX
+     * Récupère les professeurs par ressource pour un dropdown
      */
-    public function getTeachersByResourceForAjax(string $resourceCode): array
+    public function getTeachersByResourceForDropdown(string $resourceCode): array
     {
-        $teachers = $this->getAllTeachersByResources($resourceCode);
-        
+        $teachers = $this->getTeachersByResourceCode($resourceCode);
+
         if (empty($teachers)) {
-            $teachers = $this->findAll();
+            return $this->getAllTeachersForDropdown();
         }
-        
-        $result = [];
+
+        $dropdown = [];
         foreach ($teachers as $teacher) {
-            $result[] = [
-                'nom' => $teacher['nom'],
-                'prenom' => $teacher['prenom'] ?? '',
-                'fullname' => ($teacher['prenom'] ?? '') . ' ' . $teacher['nom']
-            ];
+            $dropdown[$teacher['code']] = $teacher['prenom'] . ' ' . $teacher['nom'];
         }
-        return $result;
+        return $dropdown;
     }
 
-    public function getEmailByCode(string $code): ?string
-    {
-        $teacher = $this->where('code', $code)->first();
-        return $teacher ? $teacher['email'] : null;
-    }
-    
+    /**
+     * Récupère les professeurs associés à une ressource
+     */
     public function getTeachersByResourceCode(string $resourceCode): array
     {
         return $this->select('enseignant.code, enseignant.nom, enseignant.prenom')
                     ->join('enseignant_ressource er', 'er.codeenseignant = enseignant.code')
                     ->where('er.coderessource', $resourceCode)
+                    ->orderBy('enseignant.nom', 'ASC')
                     ->findAll();
     }
 
-    public function getResourcesByTeacher(string $teacherCode): array
+    /**
+     * Récupère les codes des ressources associées à un enseignant
+     *
+     * @return list<string>
+     */
+    public function getResourceCodesByTeacher(string $teacherCode): array
     {
-        $builder = $this->db->table('enseignant_ressource');
-        $builder->select('ressource.coderessource, ressource.nomressource');
-        $builder->join('ressource', 'ressource.coderessource = enseignant_ressource.coderessource');
-        $builder->where('enseignant_ressource.codeenseignant', $teacherCode);
+        $rows = $this->db->table('enseignant_ressource')
+                         ->select('coderessource')
+                         ->where('codeenseignant', $teacherCode)
+                         ->get()
+                         ->getResultArray();
 
-        return $builder->get()->getResultArray();
+        return array_column($rows, 'coderessource');
     }
 
-    public function addResourceToTeacher(string $teacherCode, string $resourceCode): bool
+    /**
+     * Remplace les ressources associées à un enseignant.
+     * Suppression et réinsertion sont faites dans une même transaction.
+     *
+     * @param list<string> $resourceCodes
+     */
+    public function setResources(string $teacherCode, array $resourceCodes): bool
     {
-        return $this->db->table('enseignant_ressource')->insert([
-            'codeenseignant' => $teacherCode,
-            'coderessource' => $resourceCode,
-        ]);
-    }
+        $this->db->transStart();
 
-    public function removeResourceFromTeacher(string $teacherCode, string $resourceCode): bool
-    {
-        return $this->db->table('enseignant_ressource')
-            ->where('codeenseignant', $teacherCode)
-            ->where('coderessource', $resourceCode)
-            ->delete();
-    }
+        $this->db->table('enseignant_ressource')->where('codeenseignant', $teacherCode)->delete();
 
-    public function getResourcesByTeacherGroupedBySemester(string $teacherCode): array
-    {
-        $builder = $this->db->table('enseignant_ressource er');
-        $builder->select('semestre.code as semestre_code, ressource.coderessource, ressource.nomressource');
-        $builder->join('ressource', 'ressource.coderessource = er.coderessource');
-        $builder->join('ds', 'ds.coderessource = ressource.coderessource'); // pour lier ressource à semestre via DS
-        $builder->join('semestre', 'semestre.id_semestre = ds.id_semestre');
-        $builder->where('er.codeenseignant', $teacherCode);
-        $builder->orderBy('semestre.code', 'ASC');
-        $builder->orderBy('ressource.coderessource', 'ASC');
-
-        $resources = $builder->get()->getResultArray();
-
-        // Regrouper par semestre
-        $grouped = [];
-        foreach ($resources as $res) {
-            $grouped[$res['semestre_code']][] = $res;
+        foreach (array_unique($resourceCodes) as $resourceCode) {
+            $this->db->table('enseignant_ressource')->insert([
+                'codeenseignant' => $teacherCode,
+                'coderessource'  => $resourceCode,
+            ]);
         }
 
-        return $grouped;
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
     }
 
+    /**
+     * Récupère tous les codes enseignants pour la validation
+     */
     public function getAllTeacherCodes(): array
     {
         $teachers = $this->select('code')->findAll();
