@@ -5,10 +5,11 @@
 Ajouter Rattrapage
 <?= $this->endSection() ?>
 
-<?= $this->section('backUrl') ?><?= base_url('ds/detail/' . $DSInformation['idDs']) ?><?= $this->endSection() ?>
+<?= $this->section('backUrl') ?><?= site_url('ds/detail/' . $ds['id_ds']) ?><?= $this->endSection() ?>
 
 <?= $this->section('styles') ?>
 <link href="<?= base_url('assets/css/ds-ajout.css') ?>" rel="stylesheet" />
+<link href="<?= base_url('assets/css/ds-detail.css') ?>" rel="stylesheet" />
 <?= $this->endSection() ?>
 
 <?= $this->section('navbarTitle') ?>
@@ -18,8 +19,7 @@ MySGRDS | Ajouter Rattrapage
 <?= $this->section('content') ?>
 
 <div class="ds-ajout-container">
-    <?php echo form_open('rattrapage/sauvegarder/' . $DSInformation['idDs']); ?>
-    <?php echo form_hidden('codeEnseignant', $DSInformation['codeEnseignant']); ?>
+    <?php echo form_open('rattrapage/sauvegarder/' . $ds['id_ds']); ?>
     
     <div class="ds-ajout-layout">
         <!-- Colonne gauche: Évaluation -->
@@ -28,25 +28,22 @@ MySGRDS | Ajouter Rattrapage
             
             <div class="form-group">
                 <label>Semestre</label>
-                <div class="info-value"><?= esc($DSInformation['semester']) ?></div>
-                <?php echo form_hidden('semester', $DSInformation['semester']); ?>
+                <div class="info-value"><?= esc($ds['semestre_code']) ?></div>
             </div>
 
             <div class="form-group">
                 <label>Ressource</label>
-                <div class="info-value info-value-long"><?= esc($DSInformation['resource']) ?></div>
-                <?php echo form_hidden('resource', $DSInformation['resource']); ?>
+                <div class="info-value info-value-long"><?= esc($ds['coderessource']) ?> <?= esc($ds['nomressource']) ?></div>
             </div>
 
             <div class="form-group">
                 <label>Professeur</label>
-                <div class="info-value"><?= esc($DSInformation['teacher']) ?></div>
-                <?php echo form_hidden('teacher', $DSInformation['teacher']); ?>
+                <div class="info-value"><?= esc($ds['enseignant_complet']) ?></div>
             </div>
 
             <div class="form-group">
                 <label>Date du DS initial</label>
-                <div class="info-value"><?= esc(date('d/m/Y', strtotime($DSInformation['date']))) ?></div>
+                <div class="info-value"><?= esc(date('d/m/Y', strtotime($ds['date_ds']))) ?></div>
             </div>
 
             <div class="form-group-row">
@@ -81,7 +78,7 @@ MySGRDS | Ajouter Rattrapage
             <div class="form-group-row">
                 <div class="form-group half">
                     <label for="type">Type</label>
-                    <?php echo form_dropdown('type', $types, set_value('type', $DSInformation['type']), 'class="form-select" id="type"'); ?>
+                    <?php echo form_dropdown('type', $types, set_value('type', $ds['type_exam']), 'class="form-select" id="type"'); ?>
                     <?= validation_show_error('type') ?>
                 </div>
 
@@ -108,7 +105,7 @@ MySGRDS | Ajouter Rattrapage
                     'id' => 'duration',
                     'type' => 'time',
                     'class' => 'form-input',
-                    'value' => set_value('duration'),
+                    'value' => set_value('duration', minutes_en_duree((int) $ds['duree_minutes'])),
                     'required' => true,
                     'placeholder' => '01:30'
                 ]); ?>
@@ -125,7 +122,6 @@ MySGRDS | Ajouter Rattrapage
                     type="text" 
                     placeholder="Rechercher un étudiant..." 
                     id="student-search"
-                    value="<?= esc($keyword ?? '') ?>"
                     onkeyup="filterStudents()"
                 >
             </div>
@@ -143,14 +139,7 @@ MySGRDS | Ajouter Rattrapage
                         </tr>
                     </thead>
                     <tbody id="students-tbody">
-                        <?php if (!empty($students)): ?>
-
-                            <?php 
-                            $oldJustify = $old_justify ?? [];
-                            foreach ($students as $student): 
-                                $sid = esc($student['id']);
-                                $checked = isset($oldJustify[$sid]) && $oldJustify[$sid] === 'on';
-                            ?>
+                        <?php foreach ($students as $student): ?>
                             <tr>
                                 <td><?= esc($student['id']) ?></td>
                                 <td><?= esc(strtoupper($student['nom'])) ?></td>
@@ -158,34 +147,17 @@ MySGRDS | Ajouter Rattrapage
                                 <td><?= esc($student['classe']) ?></td>
                                 <td><?= $student['justifie'] ? 'Justifié' : 'Non justifié' ?></td>
                                 <td>
-                                    <?php echo form_hidden("justify[{$sid}]", 'off'); ?>
-                                    <?php echo form_checkbox("justify[{$sid}]", 'on', $checked); ?>
+                                    <?php echo form_checkbox(
+                                        'convoque[' . $student['id'] . ']',
+                                        '1',
+                                        (bool) set_checkbox('convoque[' . $student['id'] . ']', '1', $student['justifie']),
+                                        ['id' => 'convoque_' . $student['id']]
+                                    ); ?>
                                 </td>
                             </tr>
-                            <?php endforeach; ?>
-                                
-                            <?php for ($i = count($students ?? []); $i < 10; $i++): ?>
-                                <tr class="empty-row">
-                                    <?php for ($j = 0; $j < 6; $j++): ?>
-                                        <td></td>
-                                    <?php endfor; ?>
-                                </tr>
-                            <?php endfor; ?>
-
-                        <?php else: ?>
-                            <tr>
-                                <td colspan="7" class="no-data">Aucun élève trouvé</td>
-                            </tr>
-                        <?php endif; ?>
-
-
+                        <?php endforeach; ?>
                     </tbody>
                 </table>
-                <div class="pagination-container">
-                    <?php if (isset($pager)): ?>
-                        <?= $pager->links('default', 'default_full') ?>
-                    <?php endif; ?>
-                </div>
             </div>
         </div>
     </div>

@@ -270,3 +270,6 @@
         padding: 8px 5px;
     }
 }
+.ds-table tbody tr.clickable-row {
+    cursor: pointer;
+}

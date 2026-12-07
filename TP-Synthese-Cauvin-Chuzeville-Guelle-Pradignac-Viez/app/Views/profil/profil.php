@@ -20,12 +20,6 @@ MySGRDS | Page Compte
 
 <div class="auth-container compte-card">
 
-    <?php if (session()->getFlashdata('message')): ?>
-        <div class="alert alert-success" style="text-align: center; margin-bottom: 30px; border-radius: 10px;">
-            <?= session()->getFlashdata('message') ?>
-        </div>
-    <?php endif; ?>
-
     <div class="compte-layout">
 
         <div class="compte-left">
@@ -75,19 +69,21 @@ MySGRDS | Page Compte
         ?>
         <?= anchor('profil/modifier', $iconUser . ' Modifier Profil', ['class' => 'profil-btn profil-btn-primary']) ?>
         <?= anchor('profil/modifier-mot-de-passe', $iconKey . ' Changer mot de passe', ['class' => 'profil-btn profil-btn-secondary']) ?>
-        <?= anchor('deconnecter', $iconLogout . ' Déconnexion', ['class' => 'profil-btn profil-btn-danger']) ?>
+        <?= form_open('deconnecter', ['class' => 'inline-form']) ?>
+            <button type="submit" class="profil-btn profil-btn-danger"><?= $iconLogout ?> Déconnexion</button>
+        <?= form_close() ?>
     </div>
 </div>
 
-<?php if (session()->get('fonction') === 'ENS'): ?>
-<div style="margin-top: 30px; text-align:center;">
+<?php if ($user['fonction'] === 'ENS'): ?>
+<div class="profil-extra-action">
     <a href="<?= site_url('profil/gestion-ressources') ?>" class="btn btn-primary">Gérer mes ressources associées</a>
 </div>
 <?php endif; ?>
 
 
 <?php if ($user['fonction'] === 'DE'): ?>
-    <div style="text-align: center; margin-top: 50px; margin-bottom: 50px;">
+    <div class="profil-extra-action profil-extra-action-large">
         <a href="<?= site_url('profil/creer-enseignant') ?>" class="btn-create-teacher">
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>

@@ -445,3 +445,21 @@ input.compte-info {
 .auth-container:empty {
     display: none;
 }
+/* Formulaire de déconnexion (POST) affiché comme un bouton de la rangée */
+.inline-form {
+    display: inline;
+}
+
+.inline-form .profil-btn {
+    cursor: pointer;
+    font: inherit;
+}
+
+.profil-extra-action {
+    margin-top: 30px;
+    text-align: center;
+}
+
+.profil-extra-action-large {
+    margin: 50px 0;
+}
