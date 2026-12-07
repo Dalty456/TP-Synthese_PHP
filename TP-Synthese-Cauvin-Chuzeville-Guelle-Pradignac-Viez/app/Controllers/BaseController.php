@@ -35,7 +35,7 @@ abstract class BaseController extends Controller
      *
      * @var list<string>
      */
-    protected $helpers = [];
+    protected $helpers = ['form', 'url', 'sgrds'];
 
     /**
      * Be sure to declare properties for any property fetch you initialized.
@@ -54,5 +54,51 @@ abstract class BaseController extends Controller
         // Preload any models, libraries, etc, here.
 
         // E.g.: $this->session = service('session');
+    }
+
+    /**
+     * Identifiant de l'utilisateur connecté (garanti par le filtre 'auth').
+     */
+    protected function userCode(): string
+    {
+        return (string) session()->get('code');
+    }
+
+    /**
+     * Nombre de lignes par page demandé dans l'URL (10 par défaut, 100 au plus).
+     */
+    protected function perPage(): int
+    {
+        return min(max((int) ($this->request->getGet('perPage') ?? 10), 1), 100);
+    }
+
+    /**
+     * Lit les filtres de liste dans l'URL en écartant les valeurs invalides
+     * (date mal formée, état inconnu) avant qu'elles n'atteignent la base.
+     *
+     * @param array<string, string> $etats états acceptés (valeur => libellé)
+     *
+     * @return array<string, string>
+     */
+    protected function listFilters(array $etats): array
+    {
+        $filters = [];
+
+        foreach (['keyword', 'resource', 'semester', 'teacher', 'student', 'etat', 'date_debut', 'date_fin'] as $name) {
+            $filters[$name] = trim((string) ($this->request->getGet($name) ?? ''));
+        }
+
+        foreach (['date_debut', 'date_fin'] as $name) {
+            $date = \DateTime::createFromFormat('Y-m-d', $filters[$name]);
+            if ($date === false || $date->format('Y-m-d') !== $filters[$name]) {
+                $filters[$name] = '';
+            }
+        }
+
+        if (! array_key_exists($filters['etat'], $etats)) {
+            $filters['etat'] = '';
+        }
+
+        return $filters;
     }
 }
