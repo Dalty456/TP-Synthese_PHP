@@ -27,9 +27,15 @@ CREATE TABLE personne (
 CREATE TABLE enseignant (
     password VARCHAR(100) NOT NULL,
     fonction fonction NOT NULL DEFAULT 'ENS',
+    -- Empreintes SHA-256 des jetons : le jeton en clair n'est jamais stocke
     reset_token VARCHAR(100),
     reset_expires TIMESTAMP,
-    PRIMARY KEY (code)
+    remember_token VARCHAR(64),
+    remember_expires TIMESTAMP,
+    photo VARCHAR(255),
+    PRIMARY KEY (code),
+    -- Les contraintes UNIQUE de personne ne sont pas heritees (INHERITS)
+    CONSTRAINT enseignant_email_unique UNIQUE (email)
 ) INHERITS (personne);
 
 CREATE TABLE semestre (
@@ -42,7 +48,8 @@ CREATE TABLE etudiant (
     code VARCHAR(10) PRIMARY KEY,
     classe VARCHAR(5),
     id_semestre INT NOT NULL,
-    FOREIGN KEY (id_semestre) REFERENCES semestre(id_semestre) ON DELETE CASCADE
+    FOREIGN KEY (id_semestre) REFERENCES semestre(id_semestre) ON DELETE CASCADE,
+    CONSTRAINT etudiant_email_unique UNIQUE (email)
 ) INHERITS (personne);
 
 CREATE TABLE ressource (
@@ -59,6 +66,8 @@ CREATE TABLE ds (
     codeRessource VARCHAR(10) NOT NULL,
     codeEnseignant VARCHAR(10) NOT NULL,
     etat etat NOT NULL DEFAULT 'EN ATTENTE',
+    -- Motif saisi par l'enseignant quand il n'organise pas de rattrapage
+    commentaire TEXT,
     FOREIGN KEY (codeRessource) REFERENCES ressource(codeRessource) ON DELETE CASCADE,
     FOREIGN KEY (id_semestre) REFERENCES semestre(id_semestre) ON DELETE CASCADE,
     FOREIGN KEY (codeEnseignant) REFERENCES enseignant(code) ON DELETE CASCADE
@@ -68,7 +77,6 @@ CREATE TABLE absence (
     id_ds INT,
     code VARCHAR(10),
     absenceJustifie SMALLINT NOT NULL DEFAULT 0,
-    rattrape SMALLINT NOT NULL DEFAULT 0,
     PRIMARY KEY (id_ds, code),
     FOREIGN KEY (id_ds) REFERENCES ds(id_ds) ON DELETE CASCADE,
     FOREIGN KEY (code) REFERENCES etudiant(code) ON DELETE CASCADE
@@ -90,6 +98,7 @@ CREATE TABLE rattrapage (
     FOREIGN KEY (code) REFERENCES enseignant(code) ON DELETE CASCADE
 );
 
+-- Etudiants convoques a un rattrapage donne (un DS peut avoir plusieurs rattrapages)
 CREATE TABLE rattrapants (
     id_rattrapage INT NOT NULL,
     codeEtudiant VARCHAR(10) NOT NULL,
