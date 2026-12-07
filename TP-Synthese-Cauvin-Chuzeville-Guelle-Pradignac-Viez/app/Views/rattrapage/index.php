@@ -49,10 +49,17 @@ MySGRDS | Rattrapage
                 
                 <select name="teacher" class="filter-select">
                     <option value="">Enseignant</option>
-                    <?php foreach ($teachers as $nom => $fullname): ?>
-                        <option value="<?= esc($nom) ?>" <?= ($filters['teacher'] ?? '') === $nom ? 'selected' : '' ?>><?= esc($fullname) ?></option>
+                    <?php foreach ($teachers as $code => $fullname): ?>
+                        <option value="<?= esc($code) ?>" <?= ($filters['teacher'] ?? '') === (string) $code ? 'selected' : '' ?>><?= esc($fullname) ?></option>
                     <?php endforeach; ?>
                 </select>
+                <select name="etat" class="filter-select">
+                    <option value="">État</option>
+                    <?php foreach ($etats as $code => $label): ?>
+                        <option value="<?= esc($code) ?>" <?= ($filters['etat'] ?? '') === $code ? 'selected' : '' ?>><?= esc($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <input type="text" name="student" class="filter-select" placeholder="Étudiant" value="<?= esc($filters['student'] ?? '') ?>">
             </div>
             
             <div class="date-filters">
@@ -61,7 +68,7 @@ MySGRDS | Rattrapage
             </div>
             
             <div class="filter-buttons">
-                <a href="<?= base_url('rattrapage') ?>" class="btn-filter btn-reset">Retirer les filtres</a>
+                <a href="<?= site_url('rattrapage') ?>" class="btn-filter btn-reset">Retirer les filtres</a>
                 <button type="submit" class="btn-filter btn-search">Rechercher</button>
             </div>
         </div>
@@ -88,7 +95,7 @@ MySGRDS | Rattrapage
             <tbody>
                 <?php if (!empty($rattrapagesList)): ?>
                     <?php foreach ($rattrapagesList as $rattrapage): ?>
-                        <tr onclick="window.location='<?= base_url('rattrapage/detail/' . $rattrapage['id_rattrapage']) ?>'" style="cursor: pointer;">
+                        <tr class="clickable-row" data-href="<?= site_url('rattrapage/detail/' . $rattrapage['id_rattrapage']) ?>">
                             <td><?= esc($rattrapage['coderessource']) ?></td>
                             <td><?= esc(strtoupper($rattrapage['enseignant_nom']) . ' ' . ucfirst($rattrapage['enseignant_prenom'])) ?></td>
                             <td><?= esc(date('d/m/Y', strtotime($rattrapage['date_ds']))) ?></td>
@@ -97,32 +104,7 @@ MySGRDS | Rattrapage
                             <td><?= esc($rattrapage['duree_formatee']) ?></td>
                             <td><?= esc($rattrapage['salle']) ?></td>
                             <td><?= esc(ucfirst(strtolower($rattrapage['type_exam']))) ?></td>
-                            <td>
-                                <?php
-                                switch ($rattrapage['etat']) {
-                                    case 'PREVU':
-                                        $etatTexte = 'Prévu';
-                                        $etatClass = 'etat-prevu';
-                                        break;
-                                    case 'REFUSE':
-                                        $etatTexte = 'Annulé';
-                                        $etatClass = 'etat-refuse';
-                                        break;
-                                    case 'TERMINE':
-                                        $etatTexte = 'Terminé';
-                                        $etatClass = 'etat-termine';
-                                        break;
-                                    case 'EN ATTENTE':
-                                    default:
-                                        $etatTexte = 'En attente';
-                                        $etatClass = 'etat-en-attente';
-                                        break;
-                                }
-                                ?>
-                                <span class="etat-badge <?= $etatClass ?>">
-                                    <?= esc($etatTexte) ?>
-                                </span>
-                            </td>
+                            <td><?= etat_badge($rattrapage['etat'], $etats) ?></td>
                         </tr>
                     <?php endforeach; ?>
 

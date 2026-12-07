@@ -9,7 +9,7 @@ Visionner DS
 MySGRDS | Visionner DS
 <?= $this->endSection() ?>
 
-<?= $this->section('backUrl') ?><?= base_url('ds') ?><?= $this->endSection() ?>
+<?= $this->section('backUrl') ?><?= site_url('ds') ?><?= $this->endSection() ?>
 
 <?= $this->section('styles') ?>
 <link href="<?= base_url('assets/css/ds-detail.css') ?>" rel="stylesheet" />
@@ -17,20 +17,12 @@ MySGRDS | Visionner DS
 
 <?= $this->section('content') ?>
 
-<?php if (session()->getFlashdata('success')): ?>
-    <div class="alert alert-success"><?= session()->getFlashdata('success') ?></div>
-<?php endif; ?>
-
-<?php if (session()->getFlashdata('error')): ?>
-    <div class="alert alert-danger"><?= session()->getFlashdata('error') ?></div>
-<?php endif; ?>
-
 <div class="ds-detail-container">
     <div class="ds-detail-layout">
         <!-- Colonne gauche: Évaluation -->
         <div class="evaluation-section">
             <h2 class="section-title">Évaluation</h2>
-            
+
             <div class="info-group">
                 <label>Semestre</label>
                 <div class="info-value"><?= esc($ds['semestre_code']) ?></div>
@@ -60,12 +52,24 @@ MySGRDS | Visionner DS
                 <label>Durée de l'évaluation</label>
                 <div class="info-value"><?= esc($ds['duree_formatee']) ?></div>
             </div>
+
+            <div class="info-group">
+                <label>État</label>
+                <div><?= etat_badge($ds['etat'], etats_ds()) ?></div>
+            </div>
+
+            <?php if (!empty($ds['commentaire'])): ?>
+                <div class="info-group">
+                    <label>Commentaire de l'enseignant</label>
+                    <div class="info-value info-value-long"><?= nl2br(esc($ds['commentaire'])) ?></div>
+                </div>
+            <?php endif; ?>
         </div>
 
         <!-- Colonne droite: Étudiants -->
         <div class="students-section">
             <h2 class="section-title">Etudiants</h2>
-            
+
             <div class="search-input-group">
                 <?php echo form_open('ds/detail/' . $ds['id_ds'], ['method' => 'get']); ?>
                 <input type="text" name="keyword" placeholder="Rechercher" value="<?= esc($keyword) ?>" onchange="this.form.submit()">
@@ -107,13 +111,13 @@ MySGRDS | Visionner DS
                                     <?php endfor; ?>
                                 </tr>
                             <?php endfor; ?>
-                        
+
                         <?php else: ?>
                             <tr>
-                                <td colspan="7" class="no-data">Aucun élève trouvé</td>
+                                <td colspan="6" class="no-data">Aucun élève trouvé</td>
                             </tr>
                         <?php endif; ?>
-                        
+
                     </tbody>
                 </table>
 
@@ -124,30 +128,54 @@ MySGRDS | Visionner DS
         </div>
     </div>
 
-    <?php $role = session()->get('fonction');?>
-    <!-- Boutons d'action -->
-    <?php if ($role === 'ENS'): ?>
+    <!-- Rattrapages déjà créés pour ce DS -->
+    <?php if (!empty($rattrapages)): ?>
+        <div class="rattrapages-lies">
+            <h2 class="section-title">Rattrapages de ce DS</h2>
+            <ul>
+                <?php foreach ($rattrapages as $rattrapage): ?>
+                    <li>
+                        <a href="<?= site_url('rattrapage/detail/' . $rattrapage['id_rattrapage']) ?>">
+                            <?= esc(date('d/m/Y', strtotime($rattrapage['date_rattrapage']))) ?>
+                            à <?= esc(substr((string) $rattrapage['heure_debut'], 0, 5)) ?>,
+                            salle <?= esc($rattrapage['salle']) ?>
+                        </a>
+                        <?= etat_badge($rattrapage['etat'], etats_rattrapage()) ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <!-- Actions de l'enseignant du DS -->
+    <?php if ($peutOrganiser): ?>
         <div class="action-buttons">
-            <a href="<?= base_url('ds/refuser/' . $ds['id_ds']) ?>" class="btn-action btn-refuse">
-                <span class="btn-icon">✕</span> Refuser le rattrapage
-            </a>
-            <a href="<?= base_url('rattrapage/ajouter/' . $ds['id_ds']) ?>" class="btn-action btn-validate">
-                <span class="btn-icon">✓</span> Valider le rattrapage
+            <a href="<?= site_url('rattrapage/ajouter/' . $ds['id_ds']) ?>" class="btn-action btn-validate">
+                <span class="btn-icon">✓</span> Organiser un rattrapage
             </a>
         </div>
     <?php endif; ?>
 
-    <?php if ($role === 'DE'): ?>
+    <?php if ($peutRefuser): ?>
+        <div class="refus-form">
+            <?= form_open('ds/refuser/' . $ds['id_ds']) ?>
+                <label for="commentaire">Ne pas organiser de rattrapage (commentaire facultatif)</label>
+                <textarea name="commentaire" id="commentaire" maxlength="500" placeholder="Motif, précision pour le directeur des études..."><?= esc(old('commentaire') ?? '') ?></textarea>
+                <?= validation_show_error('commentaire') ?>
+                <button type="submit" class="btn-action btn-refuse">
+                    <span class="btn-icon">✕</span> Refuser le rattrapage
+                </button>
+            <?= form_close() ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (session()->get('fonction') === 'DE'): ?>
         <div class="action-buttons">
-            <a href="<?= base_url('ds/modifier/' . $ds['id_ds']) ?>" class="btn-action btn-validate">
+            <a href="<?= site_url('ds/modifier/' . $ds['id_ds']) ?>" class="btn-action btn-validate">
                 <span class="btn-icon">✓</span> Modifier le DS
             </a>
         </div>
     <?php endif; ?>
 </div>
 
-<?= $this->endSection() ?>
-
-<?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ds-detail.js') ?>"></script>
 <?= $this->endSection() ?>
