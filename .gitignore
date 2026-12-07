@@ -40,3 +40,6 @@ desktop.ini
 
 # --- Agent ---
 agent.md
+
+# --- PDF ---
+*.pdf
