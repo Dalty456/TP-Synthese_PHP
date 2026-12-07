@@ -1,18 +1,42 @@
-*/config/development
-*/logs/log-*.php
-!*/logs/index.html
-*/cache/*
-!system/cache/*
-!*/cache/index.html
-!*/cache/.htaccess
-
-user_guide_src/build/*
-user_guide_src/cilexer/build/*
-user_guide_src/cilexer/dist/*
-user_guide_src/cilexer/pycilexer.egg-info/*
-
-#codeigniter 3
-application/logs/*
-!application/logs/index.html
-!application/logs/.htaccess
+# --- PHP / Composer ---
 /vendor/
+**/vendor/
+composer.phar
+
+# --- Secrets & config locale ---
+.env
+**/.env
+
+# --- CodeIgniter 4 (runtime) ---
+**/writable/cache/*
+**/writable/logs/*
+**/writable/session/*
+**/writable/uploads/*
+**/writable/debugbar/*
+!**/writable/**/index.html
+!**/writable/**/.gitkeep
+
+# --- Tests ---
+.phpunit.result.cache
+.phpunit.cache/
+build/
+coverage/
+
+# --- IDE ---
+.idea/
+.vscode/
+*.swp
+*.sublime-*
+
+# --- Système ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Divers ---
+*.log
+*.bak
+*.tmp
+
+# --- Agent ---
+agent.md

@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: TP-Synthese-Cauvin-Chuzeville-Guelle-Pradignac-Viez
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: intl, mbstring, pgsql
+          tools: composer
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Vérifier la syntaxe PHP (app/ et public/)
+        run: find app public -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
