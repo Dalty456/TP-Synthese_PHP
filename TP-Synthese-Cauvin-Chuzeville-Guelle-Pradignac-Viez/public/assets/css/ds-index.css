@@ -1,0 +1,272 @@
+/* DS Index Page Styles */
+
+.ds-index-container {
+    width: 100%;
+}
+
+/* Section Filtres */
+.filters-section {
+    background-color: #FFC227;
+    border: 4px solid #FF9800;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.filters-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.filters-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.search-box {
+    position: relative;
+    flex: 1;
+    max-width: 350px;
+}
+
+.search-box input {
+    width: 100%;
+    padding: 10px 15px 10px 40px;
+    border: none;
+    border-radius: 20px;
+    font-size: 1rem;
+    background-color: white;
+}
+
+.search-box .search-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+}
+
+.dropdown-filters {
+    display: flex;
+    gap: 10px;
+}
+
+.filter-select {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    background-color: white;
+    font-size: 0.9rem;
+    cursor: pointer;
+    min-width: 120px;
+}
+
+.date-filters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.date-filters label {
+    font-weight: 700;
+    color: #333;
+}
+
+.date-filters input[type="date"] {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    font-size: 0.9rem;
+}
+
+/* Boutons de filtre - Styles déplacés dans default.css */
+.filter-buttons {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+}
+
+/* Section Tableau */
+.table-section {
+    background-color: #FFC227;
+    border: 4px solid #FF9800;
+    border-radius: 10px;
+    overflow: hidden;
+    padding: 15px;
+}
+
+.ds-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.ds-table thead {
+    background-color: #5ABD89;
+    color: white;
+}
+
+.ds-table th {
+    padding: 15px 10px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 1rem;
+    border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.ds-table th:last-child {
+    border-right: none;
+}
+
+.ds-table td {
+    padding: 12px 10px;
+    text-align: center;
+    border-bottom: 1px solid #ddd;
+    border-right: 1px solid #ddd;
+    font-size: 0.95rem;
+}
+
+.ds-table td:last-child {
+    border-right: none;
+}
+
+.ds-table tbody tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+
+.ds-table tbody tr:hover:not(.empty-row) {
+    background-color: #e8f5e9;
+}
+
+.empty-row td {
+    height: 45px;
+}
+
+.no-data {
+    text-align: center;
+    padding: 30px !important;
+    color: #666;
+    font-style: italic;
+}
+
+/* Badge État */
+.etat-badge {
+    display: inline-block;
+    padding: 5px 15px;
+    border-radius: 5px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: white;
+}
+
+/* Couleurs spécifiques par état */
+.etat-prevu {
+    background-color: #007bff;
+    /* Bleu vif */
+}
+
+.etat-refuse {
+    background-color: #dc3545;
+    /* Rouge vif */
+}
+
+.etat-termine {
+    background-color: #28a745;
+    /* Vert */
+}
+
+.etat-en-attente {
+    background-color: #ffc107;
+    /* Jaune / orange */
+    color: #333;
+    /* texte plus sombre pour lisibilité */
+}
+
+/* Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+    padding: 15px;
+}
+
+.pagination-container .pagination {
+    display: flex;
+    gap: 5px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.pagination-container .pagination li a,
+.pagination-container .pagination li span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #5ABD89;
+    color: white;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: background-color 0.2s;
+}
+
+.pagination-container .pagination li a:hover {
+    background-color: #009371;
+}
+
+.pagination-container .pagination li.active span {
+    background-color: #009371;
+    font-size: 1.3rem;
+}
+
+.pagination-container .pagination li.disabled span {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .filters-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .search-box {
+        max-width: 100%;
+    }
+
+    .dropdown-filters {
+        flex-wrap: wrap;
+    }
+
+    .date-filters {
+        margin-left: 0;
+    }
+
+    .filter-buttons {
+        margin-left: 0;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .ds-table {
+        font-size: 0.85rem;
+    }
+
+    .ds-table th,
+    .ds-table td {
+        padding: 8px 5px;
+    }
+}
