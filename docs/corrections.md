@@ -1,0 +1,91 @@
+# Corrections apportées à la version reprise
+
+Trace des problèmes relevés lors de l'analyse de l'application de l'an passé et
+de la correction faite pour chacun (matière pour les parties « Analyse » et
+« Réalisation » du rapport). Branche : `fix/audit-securite-mvc`.
+
+## Sécurité
+
+| Problème | Correction | Fichiers |
+| --- | --- | --- |
+| « Se souvenir de moi » : le cookie contenait l'identifiant en clair, il suffisait de le forger pour se connecter à la place de n'importe qui | Jeton aléatoire de 256 bits dans le cookie, seule son empreinte SHA-256 est en base, avec date d'expiration ; invalidé à la déconnexion et au changement de mot de passe | `app/Libraries/AuthService.php`, `app/Models/TeachersModel.php` |
+| Mot de passe SMTP et identifiants de la base écrits dans le code | Valeurs vides dans `Config/`, tout vient de `.env` | `app/Config/Email.php`, `app/Config/Database.php` |
+| Sessions, logs et debugbar commités (données personnelles) | Retirés du suivi git | `writable/` |
+| Protection CSRF désactivée | Filtre `csrf` global, jeton en session ; tous les formulaires POST passent par `form_open()` qui insère le jeton | `app/Config/Filters.php`, `app/Config/Security.php`, vues |
+| Actions destructrices en GET (`ds/refuser`, `rattrapage/refuser`, déconnexion) | Routes en POST, boutons dans des formulaires | `app/Config/Routes.php`, vues |
+| Pages et points d'accès AJAX accessibles sans connexion (ressources du profil, liste des étudiants) | Toutes les routes non publiques sont dans le groupe `auth`, puis `role:DE` ou `role:ENS` | `app/Config/Routes.php`, `app/Filters/` |
+| Un enseignant pouvait modifier ou annuler le rattrapage d'un collègue ; le code enseignant venait d'un champ caché | Contrôle « est l'enseignant du DS / du rattrapage » dans le contrôleur ; le code enseignant est lu en base | `app/Controllers/DS.php`, `app/Controllers/Rattrapage.php` |
+| Mot de passe par défaut `changeme123`, affiché à l'écran | Mot de passe aléatoire inconnu de tous + mail avec lien pour choisir le sien (72 h) ; mot de passe provisoire affiché une fois seulement si le mail échoue | `app/Controllers/Profil.php`, `app/Views/emails/compte_cree.php` |
+| Jeton de réinitialisation stocké en clair | Empreinte SHA-256 en base | `app/Models/TeachersModel.php` |
+| Messages flash affichés sans échappement | Un seul gabarit, toujours `esc()` | `app/Views/layouts/_flash.php` |
+| Données non échappées dans le HTML des mails | Mails rendus par des vues avec `esc()` | `app/Views/emails/` |
+| Longueur minimale du mot de passe : 6 dans la règle, « 8 » dans le message | 8 partout | `Auth.php`, `Profil.php` |
+| `generate_hash.php` à la racine | Supprimé | — |
+
+## Architecture et MVC
+
+| Problème | Correction | Fichiers |
+| --- | --- | --- |
+| Test « connecté ? / bon rôle ? » recopié dans une vingtaine de méthodes, `app/Filters` vide | `AuthFilter` et `RoleFilter`, appliqués par groupes de routes | `app/Filters/`, `app/Config/Routes.php` |
+| Contrôleurs instanciés par d'autres contrôleurs (`new Auth()`, `new MailController()`), `echo` dans `MailController` | Services `auth` et `notifier` dans `app/Libraries`, déclarés dans `Config/Services.php` ; `MailController` supprimé | `app/Libraries/`, `app/Config/Services.php` |
+| `isConnected()`, `isDE()`, `isENS()` renvoyaient l'inverse de leur nom | Supprimées (remplacées par les filtres) | `app/Controllers/Auth.php` |
+| Le layout instanciait un modèle et interrogeait la base à chaque page | Nom, prénom et photo lus dans la session | `app/Views/layouts/default.php` |
+| HTML des mails concaténé dans les contrôleurs | Vues `emails/*` | `app/Views/emails/` |
+| Conversion de durée, types d'examen et libellés d'état dupliqués (contrôleurs et vues) | Helper `sgrds` | `app/Helpers/sgrds_helper.php` |
+| Écritures multi-tables sans transaction | Transactions dans les modèles (`saveWithAbsences`, `createWithStudents`, `updateWithStudents`, `annuler`, `setResources`) | `app/Models/` |
+| SQL dans un contrôleur (`db_connect()` dans `Profil`) | Déplacé dans `TeachersModel::setResources()` | `app/Controllers/Profil.php` |
+| Code mort : méthodes jamais appelées, `use AuthController` inexistant, route `ds/valider` restée en TODO, `session('role')` en double | Supprimé | contrôleurs, modèles |
+| Scripts et styles en ligne dans les vues | Déplacés dans `public/assets` (`data-base-url` sur `<body>`, `data-href`, `data-confirm`) | vues, `public/assets/` |
+| `index.php` dans les URL | `indexPage = ''` | `app/Config/App.php` |
+
+## Bugs
+
+| Problème | Correction | Fichiers |
+| --- | --- | --- |
+| Colonne `photo` absente du schéma alors que le profil l'écrit | Colonne ajoutée | `BD/BD.sql`, `BD/maj_v2.sql` |
+| Création de rattrapage : seuls les 10 premiers absents (liste paginée) étaient traités | Listes complètes dans les formulaires, recherche côté client | `app/Models/StudentsModel.php`, vues |
+| Même défaut sur la modification d'un DS : enregistrer supprimait les absences des étudiants des autres pages | Idem, et synchronisation par différence au lieu de « tout supprimer puis recréer » | `app/Models/AbsentModel.php` |
+| Mails de convocation envoyés avant l'enregistrement du rattrapage ; `mail_envoye` jamais mis à jour | Envoi après la transaction, `mail_envoye` = 1 si tous les envois ont réussi | `app/Controllers/Rattrapage.php` |
+| Modification d'un rattrapage : état remis à `PREVU` avant la validation, mail envoyé à tous les absents | État modifié seulement si la saisie est valide ; mail aux seuls convoqués, annulation à ceux retirés | `app/Controllers/Rattrapage.php` |
+| États recalculés à chaque liste avec une requête par ligne ; un DS refusé ou un rattrapage annulé repassait `PREVU`/`TERMINE` | 5 requêtes `UPDATE` ensemblistes ; refus et annulations jamais écrasés | `app/Models/DsModel.php` (`recalculerEtats`) |
+| Plusieurs rattrapages pour un DS impossibles : table `rattrapants` inutilisée, indicateur `absence.rattrape` porté par le DS | Convocations par rattrapage dans `rattrapants` ; un absent n'est proposé que s'il n'est pas déjà convoqué à un rattrapage non annulé ; l'annulation ne touche que ses convoqués | `app/Models/RattrapageModel.php`, `app/Models/StudentsModel.php` |
+| Filtre « enseignant » par nom de famille (homonymes) | Filtre par code enseignant | modèles, vues `index` |
+| Ressources de l'enseignant : enregistrer un semestre effaçait celles des autres semestres | Seules les ressources du semestre affiché sont remplacées | `app/Controllers/Profil.php` |
+| `UNIQUE(email)` non hérité par `enseignant` et `etudiant` (`INHERITS`) | Contraintes ajoutées sur les tables filles | `BD/BD.sql`, `BD/maj_v2.sql` |
+| Filtres de date non contrôlés (erreur SQL sur une date invalide) | Dates et état vérifiés avant la requête | `app/Controllers/BaseController.php` |
+
+## Fonctionnalités demandées par le sujet et absentes
+
+| Manque | Ajout |
+| --- | --- |
+| Consultation par **état** et par **étudiant** | Deux filtres supplémentaires sur les listes de DS et de rattrapages |
+| **Commentaire** quand l'enseignant n'organise pas de rattrapage | Colonne `ds.commentaire`, saisie dans le formulaire de refus, affichage sur la page du DS |
+| Lien DS → rattrapage (cité page 12 du rapport) | Liste des rattrapages sur la page du DS, lien retour depuis le rattrapage |
+| Mail à la création d'un compte enseignant (page 12) | Fait avec le lien de choix du mot de passe |
+| Redirection vers le login sur toutes les pages (page 12) | `AuthFilter`, avec retour sur la page demandée après connexion |
+
+## Choix à justifier dans le rapport
+
+- **Refus d'un DS ayant un rattrapage prévu** : bloqué, il faut d'abord annuler le
+  rattrapage (sinon des étudiants restent convoqués à un DS « non rattrapé »).
+  Le scénario 3 du rapport de l'an passé faisait l'inverse.
+- **Qui organise le rattrapage** : uniquement l'enseignant désigné sur le DS.
+- **Schéma** : la reprise d'une base existante passe par `BD/maj_v2.sql` (script
+  SQL rejouable) plutôt que par des migrations CI4, pour rester cohérent avec
+  les scripts `BD/` existants.
+
+## Non traité (hors périmètre de cette branche)
+
+- Pages de gestion des enseignants, ressources et étudiants par le directeur des études.
+- Listes limitées par défaut aux DS de l'enseignant connecté.
+- Pages `auth/*` et `profil/creer_enseignant` : elles n'utilisent toujours pas le layout commun.
+- Images de substitution chargées depuis des sites externes (`via.placeholder.com`).
+- Tests : seul le helper est couvert ; modèles et filtres restent à tester avec une base de test.
+
+## À faire côté équipe
+
+1. **Révoquer le mot de passe d'application Gmail et changer le mot de passe de la
+   base** : ils restent lisibles dans l'historique git.
+2. Exécuter `BD/maj_v2.sql` sur la base existante (ou réinstaller avec `BD/BD.sql`).
+3. Tester à la main les parcours DE et enseignant : les requêtes SQL de cette
+   branche n'ont pas pu être exécutées (pas de PostgreSQL disponible sur le poste).
