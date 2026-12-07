@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
 class RattrapageModel extends Model
@@ -29,6 +30,9 @@ class RattrapageModel extends Model
 
     /**
      * Récupère la liste des rattrapages avec pagination et filtres
+     *
+     * Filtres reconnus : keyword, resource, semester, teacher (code),
+     * etat, student (code, nom ou prénom d'un convoqué), date_debut, date_fin.
      */
     public function getPaginatedRattrapages(int $perPage, array $filters = [])
     {
@@ -47,7 +51,7 @@ class RattrapageModel extends Model
             semestre.code as semestre_code,
             ds.date_ds
         ');
-        
+
         $this->join('ds', 'ds.id_ds = rattrapage.id_ds');
         $this->join('ressource', 'ressource.coderessource = ds.coderessource');
         $this->join('enseignant', 'enseignant.code = rattrapage.code');
@@ -55,9 +59,9 @@ class RattrapageModel extends Model
 
         if (!empty($filters['keyword'])) {
             $this->groupStart()
-                 ->like('ressource.nomressource', $filters['keyword'])
-                 ->orLike('enseignant.nom', $filters['keyword'])
-                 ->orLike('ressource.coderessource', $filters['keyword'])
+                 ->like('ressource.nomressource', $filters['keyword'], 'both', null, true)
+                 ->orLike('enseignant.nom', $filters['keyword'], 'both', null, true)
+                 ->orLike('ressource.coderessource', $filters['keyword'], 'both', null, true)
                  ->groupEnd();
         }
 
@@ -70,7 +74,24 @@ class RattrapageModel extends Model
         }
 
         if (!empty($filters['teacher'])) {
-            $this->where('enseignant.nom', $filters['teacher']);
+            $this->where('rattrapage.code', $filters['teacher']);
+        }
+
+        if (!empty($filters['etat'])) {
+            $this->where('rattrapage.etat', $filters['etat']);
+        }
+
+        if (!empty($filters['student'])) {
+            $student = $filters['student'];
+            $this->whereIn('rattrapage.id_rattrapage', static fn (BaseBuilder $builder) => $builder
+                ->select('rt.id_rattrapage')
+                ->from('rattrapants rt')
+                ->join('etudiant e', 'e.code = rt.codeetudiant')
+                ->groupStart()
+                    ->like('e.code', $student, 'both', null, true)
+                    ->orLike('e.nom', $student, 'both', null, true)
+                    ->orLike('e.prenom', $student, 'both', null, true)
+                ->groupEnd());
         }
 
         if (!empty($filters['date_debut'])) {
@@ -109,7 +130,7 @@ class RattrapageModel extends Model
             semestre.id_semestre,
             semestre.code as semestre_code
         ');
-        
+
         $this->join('ds', 'ds.id_ds = rattrapage.id_ds');
         $this->join('ressource', 'ressource.coderessource = ds.coderessource');
         $this->join('enseignant', 'enseignant.code = rattrapage.code');
@@ -126,52 +147,138 @@ class RattrapageModel extends Model
     }
 
     /**
-     * Insère un nouveau rattrapage
+     * Récupère les rattrapages d'un DS (du plus récent au plus ancien)
      */
-    public function insertRattrapage(array $data)
+    public function getByDs(int $idDs): array
     {
-        return $this->insert($data);
+        return $this->where('id_ds', $idDs)
+                    ->orderBy('date_rattrapage', 'DESC')
+                    ->orderBy('heure_debut', 'DESC')
+                    ->findAll();
     }
 
     /**
-     * Met à jour l'état d'un rattrapage
+     * Indique si un DS a un rattrapage encore prévu
      */
-    public function updateEtat(int $id, string $etat)
+    public function hasPrevuForDs(int $idDs): bool
     {
-        return $this->update($id, ['etat' => $etat]);
+        return $this->where('id_ds', $idDs)->where('etat', 'PREVU')->countAllResults() > 0;
     }
 
     /**
-     * Met à jour un rattrapage
+     * Récupère les codes des étudiants convoqués à un rattrapage
+     *
+     * @return list<string>
      */
-    public function updateRattrapage(int $id, array $data)
+    public function getRattrapantCodes(int $idRattrapage): array
     {
-        return $this->update($id, $data);
+        $rows = $this->db->table('rattrapants')
+                         ->select('codeetudiant')
+                         ->where('id_rattrapage', $idRattrapage)
+                         ->get()
+                         ->getResultArray();
+
+        return array_column($rows, 'codeetudiant');
     }
 
     /**
-     * Formate la durée en HH:MM ou 1h30
+     * Crée un rattrapage, convoque ses étudiants et passe le DS à PREVU,
+     * le tout dans une transaction.
+     *
+     * @param list<string> $codesEtudiants étudiants convoqués
+     *
+     * @return int|false identifiant du rattrapage, false en cas d'échec
+     */
+    public function createWithStudents(array $data, array $codesEtudiants)
+    {
+        $this->db->transStart();
+
+        $data['etat'] = 'PREVU';
+        $id = $this->insert($data, true);
+
+        if ($id) {
+            $this->replaceRattrapants((int) $id, $codesEtudiants);
+
+            // Un refus antérieur est levé puisqu'un rattrapage est finalement organisé
+            $this->db->table('ds')
+                     ->where('id_ds', $data['id_ds'])
+                     ->update(['etat' => 'PREVU', 'commentaire' => null]);
+
+            model(DsModel::class)->recalculerEtats((int) $data['id_ds']);
+        }
+
+        $this->db->transComplete();
+
+        return $this->db->transStatus() && $id ? (int) $id : false;
+    }
+
+    /**
+     * Met à jour un rattrapage et la liste de ses convoqués (transaction).
+     *
+     * @param list<string> $codesEtudiants
+     */
+    public function updateWithStudents(int $id, int $idDs, array $data, array $codesEtudiants): bool
+    {
+        $this->db->transStart();
+
+        $data['etat'] = 'PREVU';
+        $this->update($id, $data);
+        $this->replaceRattrapants($id, $codesEtudiants);
+        model(DsModel::class)->recalculerEtats($idDs);
+
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
+    }
+
+    /**
+     * Annule un rattrapage. Ses convoqués redeviennent disponibles pour un
+     * autre rattrapage et l'état du DS est recalculé.
+     */
+    public function annuler(int $id, int $idDs): bool
+    {
+        $this->db->transStart();
+
+        $this->update($id, ['etat' => 'REFUSE']);
+        model(DsModel::class)->recalculerEtats($idDs);
+
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
+    }
+
+    /**
+     * Note que les convocations d'un rattrapage ont bien été envoyées
+     */
+    public function markMailSent(int $id, bool $sent = true): bool
+    {
+        return $this->update($id, ['mail_envoye' => $sent ? 1 : 0]);
+    }
+
+    /**
+     * Remplace la liste des étudiants convoqués à un rattrapage
+     *
+     * @param list<string> $codesEtudiants
+     */
+    private function replaceRattrapants(int $idRattrapage, array $codesEtudiants): void
+    {
+        $table = $this->db->table('rattrapants');
+
+        $table->where('id_rattrapage', $idRattrapage)->delete();
+
+        foreach (array_unique($codesEtudiants) as $code) {
+            $table->insert([
+                'id_rattrapage' => $idRattrapage,
+                'codeetudiant'  => $code,
+            ]);
+        }
+    }
+
+    /**
+     * Formate la durée sous la forme 1h30
      */
     private function formatDuree(int $minutes): string
     {
-        $heures = floor($minutes / 60);
-        $mins = $minutes % 60;
-        return $heures . 'h' . sprintf('%02d', $mins);
-    }
-
-    public function updateEtatByDate()
-    {
-        $now = date('Y-m-d');
-
-        $sql = "SELECT id_rattrapage 
-                FROM rattrapage 
-                WHERE date_rattrapage < ? AND etat != 'TERMINE'";
-
-        $query = $this->db->query($sql, [$now]);
-        $rattrapages = $query->getResultArray();
-
-        foreach ($rattrapages as $rattrapage) {
-            $this->updateEtat($rattrapage['id_rattrapage'], 'TERMINE');
-        }
+        return intdiv($minutes, 60) . 'h' . sprintf('%02d', $minutes % 60);
     }
 }
