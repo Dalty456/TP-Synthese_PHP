@@ -98,3 +98,15 @@
     position: relative;
     z-index: 2;
 }
+
+.my-navbar .navbar-user {
+    gap: 15px;
+}
+
+.my-navbar .navbar-profile-name {
+    font-weight: 600;
+    color: #222;
+    font-family: 'Itim', cursive;
+    line-height: 1.2;
+    text-align: right;
+}
