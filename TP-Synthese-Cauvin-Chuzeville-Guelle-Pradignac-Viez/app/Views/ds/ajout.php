@@ -5,7 +5,7 @@
 Ajout d'un DS
 <?= $this->endSection() ?>
 
-<?= $this->section('backUrl') ?><?= base_url('ds') ?><?= $this->endSection() ?>
+<?= $this->section('backUrl') ?><?= site_url('ds') ?><?= $this->endSection() ?>
 
 <?= $this->section('styles') ?>
 <link href="<?= base_url('assets/css/ds-ajout.css') ?>" rel="stylesheet" />
@@ -27,19 +27,19 @@ MySGRDS | Ajout d'un DS
             
             <div class="form-group">
                 <label for="semester">Semestre</label>
-                <?php echo form_dropdown('semester', $semesters, set_value('semester', $semester[0] ?? ''), 'class="form-select" id="semester"'); ?>
+                <?php echo form_dropdown('semester', $semesters, set_value('semester', array_key_first($semesters) ?? ''), 'class="form-select" id="semester"'); ?>
                 <?= validation_show_error('semester') ?>
             </div>
 
             <div class="form-group">
                 <label for="resource">Ressource</label>
-                <?php echo form_dropdown('resource', $resources, set_value('resource', $resource[0] ?? ''), 'class="form-select" id="resource"'); ?>
+                <?php echo form_dropdown('resource', $resources, set_value('resource', array_key_first($resources) ?? ''), 'class="form-select" id="resource"'); ?>
                 <?= validation_show_error('resource') ?>
             </div>
 
             <div class="form-group">
                 <label for="teacher">Professeur</label>
-                <?php echo form_dropdown('teacher', $teachers, set_value('teacher', $teacher[0] ?? ''), 'class="form-select" id="teacher"'); ?>
+                <?php echo form_dropdown('teacher', $teachers, set_value('teacher', array_key_first($teachers) ?? ''), 'class="form-select" id="teacher"'); ?>
                 <?= validation_show_error('teacher') ?>
             </div>
 
@@ -58,7 +58,7 @@ MySGRDS | Ajout d'un DS
 
             <div class="form-group">
                 <label for="type">Type</label>
-                <?php echo form_dropdown('type', $types, set_value('type', $type[0] ?? ''), 'class="form-select" id="type"'); ?>
+                <?php echo form_dropdown('type', $types, set_value('type', array_key_first($types) ?? ''), 'class="form-select" id="type"'); ?>
                 <?= validation_show_error('type') ?>
             </div>
 
@@ -86,7 +86,6 @@ MySGRDS | Ajout d'un DS
                     type="text" 
                     placeholder="Rechercher un étudiant..." 
                     id="student-search"
-                    value="<?= esc($keyword) ?>"
                     onkeyup="filterStudents()"
                 >
             </div>
@@ -150,9 +149,6 @@ MySGRDS | Ajout d'un DS
                     </tbody>
                 </table>
 
-                <div class="pagination-container">
-                    <?= $pager->links('default', 'default_full') ?>
-                </div>
             </div>
         </div>
     </div>
@@ -168,9 +164,6 @@ MySGRDS | Ajout d'un DS
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script>
-    document.body.setAttribute('data-base-url', '<?= base_url() ?>');
-</script>
 <script src="<?= base_url('assets/js/ds-ajout-common.js') ?>"></script>
 <script src="<?= base_url('assets/js/ds-ajout-dynamic.js') ?>"></script>
 <?= $this->endSection() ?>

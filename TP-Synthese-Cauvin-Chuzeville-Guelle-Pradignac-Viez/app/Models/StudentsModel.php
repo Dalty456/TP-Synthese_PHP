@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
 class StudentsModel extends Model
@@ -13,91 +14,61 @@ class StudentsModel extends Model
     protected $returnType = 'array';
     protected $useSoftDeletes = false;
     protected $useTimestamps = false;
-    
+
     /**
-     * Récupère les étudiants absents pour un DS spécifique
+     * Récupère tous les étudiants d'un semestre (formulaire d'ajout de DS et AJAX).
+     *
+     * La liste n'est volontairement pas paginée : elle est affichée dans un
+     * formulaire, et paginer faisait perdre les cases cochées des autres pages.
      */
-    public function getPaginatedStudentsByDSiD(int $ds_id, int $perPage, ?string $keyword = null) 
+    public function getBySemester(string $semesterCode, ?string $keyword = null): array
     {
         $this->select('
-            etudiant.code as id, 
-            etudiant.nom, 
-            etudiant.prenom, 
-            etudiant.classe,
-            etudiant.email,
-            1 as absent,
-            COALESCE(a.absenceJustifie, 0) as justifie,
-            COALESCE(a.rattrape, 0) as rattrape
+            etudiant.code as id,
+            etudiant.nom,
+            etudiant.prenom,
+            etudiant.classe
         ')
-        ->join('absence a', 'etudiant.code = a.code')
-        ->where('a.id_ds', $ds_id);
+        ->join('semestre s', 's.id_semestre = etudiant.id_semestre')
+        ->where('s.code', $semesterCode);
 
-        if ($keyword) {
-            $this->groupStart()
-                 ->like('etudiant.nom', $keyword)
-                 ->orLike('etudiant.prenom', $keyword)
-                 ->orLike('etudiant.classe', $keyword)
-                 ->groupEnd();
-        }
+        $this->applyKeyword($keyword);
 
         $this->orderBy('etudiant.nom', 'asc');
+        $this->orderBy('etudiant.prenom', 'asc');
 
-        $results = $this->paginate($perPage, 'default');
+        $results = $this->findAll();
 
         foreach ($results as &$row) {
-            $row['absent'] = (bool) $row['absent'];
-            $row['justifie'] = (bool) $row['justifie'];
-            $row['rattrape'] = (bool) $row['rattrape'];
+            $row['absent'] = false;
+            $row['justifie'] = false;
         }
 
         return $results;
     }
 
     /**
-     * Récupère les étudiants avec leur statut d'absence pour un DS spécifique (tous les étudiants)
+     * Récupère les codes de tous les étudiants d'un semestre (validation)
+     *
+     * @return list<string>
      */
-    public function getStudentsWithAbsenceForDs(int $idDs, int $perPage, ?string $keyword = null): array
+    public function getCodesBySemesterId(int $idSemestre): array
     {
-        $this->select('
-            etudiant.code as id, 
-            etudiant.nom, 
-            etudiant.prenom, 
-            etudiant.classe,
-            etudiant.email,
-            (CASE WHEN a.code IS NOT NULL THEN 1 ELSE 0 END) as absent,
-            COALESCE(a.absencejustifie, 0) as justifie
-        ');
+        $rows = $this->select('code')->where('id_semestre', $idSemestre)->findAll();
 
-        $this->join('absence a', 'etudiant.code = a.code AND a.id_ds = ' . $idDs, 'left');
-
-        if ($keyword) {
-            $this->groupStart()
-                 ->like('etudiant.nom', $keyword)
-                 ->orLike('etudiant.prenom', $keyword)
-                 ->orLike('etudiant.classe', $keyword)
-                 ->groupEnd();
-        }
-
-        $this->orderBy('absent', 'DESC');
-        $this->orderBy('etudiant.nom', 'ASC');
-        $this->orderBy('etudiant.prenom', 'ASC');
-
-        $results = $this->paginate($perPage, 'default');
-
-        foreach ($results as &$row) {
-            $row['absent'] = (bool) $row['absent'];
-            $row['justifie'] = (bool) $row['justifie'];
-        }
-
-        return $results;
+        return array_column($rows, 'code');
     }
 
-    public function getStudentsWithAbsenceForDsBySemester(string $semester_code, int $idDs, int $perPage, ?string $keyword = null): array
+    /**
+     * Récupère tous les étudiants d'un semestre avec leur statut d'absence
+     * pour un DS (formulaire de modification de DS)
+     */
+    public function getBySemesterWithAbsence(string $semesterCode, int $idDs): array
     {
         $this->select('
-            etudiant.code as id, 
-            etudiant.nom, 
-            etudiant.prenom, 
+            etudiant.code as id,
+            etudiant.nom,
+            etudiant.prenom,
             etudiant.classe,
             (CASE WHEN a.code IS NOT NULL THEN 1 ELSE 0 END) as absent,
             COALESCE(a.absencejustifie, 0) as justifie
@@ -105,175 +76,191 @@ class StudentsModel extends Model
 
         $this->join('absence a', 'etudiant.code = a.code AND a.id_ds = ' . $idDs, 'left');
         $this->join('semestre s', 's.id_semestre = etudiant.id_semestre')
-             ->where('s.code', $semester_code);
-
-        if ($keyword) {
-            $this->groupStart()
-                 ->like('etudiant.nom', $keyword)
-                 ->orLike('etudiant.prenom', $keyword)
-                 ->orLike('etudiant.classe', $keyword)
-                 ->groupEnd();
-        }
+             ->where('s.code', $semesterCode);
 
         $this->orderBy('absent', 'DESC');
         $this->orderBy('etudiant.nom', 'ASC');
         $this->orderBy('etudiant.prenom', 'ASC');
 
-        $results = $this->paginate($perPage, 'default');
+        return $this->castFlags($this->findAll(), ['absent', 'justifie']);
+    }
+
+    /**
+     * Récupère les étudiants absents à un DS (paginé, page de détail)
+     */
+    public function getAbsentStudentsForDs(int $idDs, int $perPage, ?string $keyword = null): array
+    {
+        $this->selectAbsents($idDs);
+        $this->applyKeyword($keyword);
+
+        $this->orderBy('etudiant.nom', 'ASC');
+        $this->orderBy('etudiant.prenom', 'ASC');
+
+        return $this->castFlags($this->paginate($perPage, 'default'), ['absent', 'justifie']);
+    }
+
+    /**
+     * Récupère tous les étudiants absents à un DS (non paginé)
+     */
+    public function getAllAbsentsForDs(int $idDs): array
+    {
+        $this->selectAbsents($idDs);
+
+        $this->orderBy('etudiant.nom', 'ASC');
+        $this->orderBy('etudiant.prenom', 'ASC');
+
+        return $this->castFlags($this->findAll(), ['absent', 'justifie']);
+    }
+
+    /**
+     * Récupère les absents d'un DS qui peuvent être convoqués à un rattrapage :
+     * ceux qui ne sont pas déjà convoqués à un autre rattrapage non annulé du
+     * même DS. Chaque ligne porte un indicateur « convoque » pour le
+     * rattrapage en cours de modification.
+     *
+     * @param int|null $idRattrapage rattrapage en cours de modification, null à la création
+     */
+    public function getCandidatsRattrapage(int $idDs, ?int $idRattrapage = null): array
+    {
+        $this->selectAbsents($idDs);
+
+        $this->whereNotIn('etudiant.code', static function (BaseBuilder $builder) use ($idDs, $idRattrapage) {
+            $builder->select('rt.codeetudiant')
+                    ->from('rattrapants rt')
+                    ->join('rattrapage r', 'r.id_rattrapage = rt.id_rattrapage')
+                    ->where('r.id_ds', $idDs)
+                    ->where('r.etat <>', 'REFUSE');
+
+            if ($idRattrapage !== null) {
+                $builder->where('r.id_rattrapage <>', $idRattrapage);
+            }
+
+            return $builder;
+        });
+
+        $this->orderBy('etudiant.nom', 'ASC');
+        $this->orderBy('etudiant.prenom', 'ASC');
+
+        $results = $this->castFlags($this->findAll(), ['absent', 'justifie']);
+
+        $convoques = $idRattrapage === null
+            ? []
+            : model(RattrapageModel::class)->getRattrapantCodes($idRattrapage);
 
         foreach ($results as &$row) {
-            $row['absent'] = (bool) $row['absent'];
-            $row['justifie'] = (bool) $row['justifie'];
+            $row['convoque'] = in_array($row['id'], $convoques, true);
         }
 
         return $results;
     }
 
     /**
-     * Récupère les étudiants par semestre pour le formulaire d'ajout DS
+     * Récupère les étudiants convoqués à un rattrapage (paginé, page de détail)
      */
-    public function getPaginatedStudentsBySemester(string $semester_code, int $perPage, ?string $keyword = null) 
+    public function getRattrapantsPaginated(int $idRattrapage, int $idDs, int $perPage, ?string $keyword = null): array
     {
-        $this->select('
-            etudiant.code as id, 
-            etudiant.nom, 
-            etudiant.prenom, 
-            etudiant.classe,
-            etudiant.email
-        ')
-        ->join('semestre s', 's.id_semestre = etudiant.id_semestre')
-        ->where('s.code', $semester_code);
-        
-        if ($keyword) {
-            $this->groupStart()
-                 ->like('etudiant.nom', $keyword)
-                 ->orLike('etudiant.prenom', $keyword)
-                 ->orLike('etudiant.classe', $keyword)
-                 ->groupEnd();
-        }
+        $this->selectRattrapants($idRattrapage, $idDs);
+        $this->applyKeyword($keyword);
 
-        $this->orderBy('etudiant.nom', 'asc');
-        $this->orderBy('etudiant.prenom', 'asc');
+        $this->orderBy('etudiant.nom', 'ASC');
+        $this->orderBy('etudiant.prenom', 'ASC');
 
-        $results = $this->paginate($perPage, 'default');
-
-        // Initialiser absent et justifie à false pour le formulaire d'ajout
-        foreach ($results as &$row) {
-            $row['absent'] = false;
-            $row['justifie'] = false;
-        }
-
-
-        return $results;
+        return $this->castFlags($this->paginate($perPage, 'default'), ['justifie']);
     }
-
-
-/**
- * Récupère uniquement les étudiants absents pour un DS spécifique
- */
-public function getAbsentStudentsForDs(int $idDs, int $perPage, ?string $keyword = null): array
-{
-    $this->select('
-        etudiant.code as id, 
-        etudiant.nom, 
-        etudiant.prenom, 
-        etudiant.classe,
-        1 as absent,
-        COALESCE(a.absencejustifie, 0) as justifie
-    ');
-
-    // Jointure obligatoire, car on ne veut que les absents
-    $this->join('absence a', 'etudiant.code = a.code AND a.id_ds = ' . $idDs, 'inner');
-
-    if ($keyword) {
-        $this->groupStart()
-            ->like('etudiant.nom', $keyword)
-            ->orLike('etudiant.prenom', $keyword)
-            ->orLike('etudiant.classe', $keyword)
-            ->groupEnd();
-    }
-
-    $this->orderBy('etudiant.nom', 'ASC');
-    $this->orderBy('etudiant.prenom', 'ASC');
-
-    $results = $this->paginate($perPage, 'default');
-
-    foreach ($results as &$row) {
-        $row['absent'] = true; // obligatoirement absent
-        $row['justifie'] = (bool) $row['justifie'];
-    }
-
-    return $results;
-}
-
-
 
     /**
-     * Récupère les étudiants par semestre pour AJAX
+     * Récupère tous les étudiants convoqués à un rattrapage (envoi des mails)
      */
-    public function getStudentsBySemesterForAjax(string $semester_code, ?string $keyword = null): array
+    public function getRattrapants(int $idRattrapage, int $idDs): array
     {
-        $builder = $this->select('
-            etudiant.code as id, 
-            etudiant.nom, 
-            etudiant.prenom, 
-            etudiant.classe
-        ')
-        ->join('semestre s', 's.id_semestre = etudiant.id_semestre')
-        ->where('s.code', $semester_code);
-        
-        if ($keyword) {
-            $this->groupStart()
-                 ->like('etudiant.nom', $keyword)
-                 ->orLike('etudiant.prenom', $keyword)
-                 ->orLike('etudiant.classe', $keyword)
-                 ->groupEnd();
-        }
+        $this->selectRattrapants($idRattrapage, $idDs);
 
-        $this->orderBy('etudiant.nom', 'asc');
-        $this->orderBy('etudiant.prenom', 'asc');
-
-        return $this->findAll();
+        return $this->castFlags($this->findAll(), ['justifie']);
     }
 
-    public function getPaginatedAbsentStudentsAndRattrapeByDSiD(int $ds_id, int $perPage, ?string $keyword = null) 
+    /**
+     * Récupère des étudiants à partir d'une liste de codes
+     *
+     * @param list<string> $codes
+     */
+    public function getByCodes(array $codes): array
+    {
+        if ($codes === []) {
+            return [];
+        }
+
+        return $this->select('code as id, nom, prenom, classe, email')
+                    ->whereIn('code', $codes)
+                    ->orderBy('nom', 'ASC')
+                    ->orderBy('prenom', 'ASC')
+                    ->findAll();
+    }
+
+    /**
+     * Prépare la sélection des absents d'un DS
+     */
+    private function selectAbsents(int $idDs): void
     {
         $this->select('
-            etudiant.code as id, 
-            etudiant.nom, 
-            etudiant.prenom, 
+            etudiant.code as id,
+            etudiant.nom,
+            etudiant.prenom,
             etudiant.classe,
             etudiant.email,
             1 as absent,
-            COALESCE(a.absenceJustifie, 0) as justifie
+            COALESCE(a.absencejustifie, 0) as justifie
         ')
         ->join('absence a', 'etudiant.code = a.code')
-        ->where('a.id_ds', $ds_id)
-        ->where('a.rattrape', 1);
-
-        if ($keyword) {
-            $this->groupStart()
-                 ->like('etudiant.nom', $keyword)
-                 ->orLike('etudiant.prenom', $keyword)
-                 ->orLike('etudiant.classe', $keyword)
-                 ->groupEnd();
-        }
-
-        $this->orderBy('etudiant.nom', 'asc');
-
-        $results = $this->paginate($perPage, 'default');
-
-        foreach ($results as &$row) {
-            $row['absent'] = (bool) $row['absent'];
-            $row['justifie'] = (bool) $row['justifie'];
-        }
-
-        return $results;
+        ->where('a.id_ds', $idDs);
     }
 
-    public function getNameByCode(string $code): ?string
+    /**
+     * Prépare la sélection des convoqués d'un rattrapage
+     */
+    private function selectRattrapants(int $idRattrapage, int $idDs): void
     {
-        $student = $this->where('code', $code)->first();
-        return $student ? $student['nom'] . ' ' . $student['prenom'] : null;
+        $this->select('
+            etudiant.code as id,
+            etudiant.nom,
+            etudiant.prenom,
+            etudiant.classe,
+            etudiant.email,
+            COALESCE(a.absencejustifie, 0) as justifie
+        ')
+        ->join('rattrapants rt', 'rt.codeetudiant = etudiant.code')
+        ->join('absence a', 'etudiant.code = a.code AND a.id_ds = ' . $idDs, 'left')
+        ->where('rt.id_rattrapage', $idRattrapage);
+    }
+
+    /**
+     * Applique la recherche par nom, prénom ou classe
+     */
+    private function applyKeyword(?string $keyword): void
+    {
+        if ($keyword === null || $keyword === '') {
+            return;
+        }
+
+        $this->groupStart()
+             ->like('etudiant.nom', $keyword, 'both', null, true)
+             ->orLike('etudiant.prenom', $keyword, 'both', null, true)
+             ->orLike('etudiant.classe', $keyword, 'both', null, true)
+             ->groupEnd();
+    }
+
+    /**
+     * Convertit en booléens les indicateurs renvoyés par la base
+     *
+     * @param list<string> $flags
+     */
+    private function castFlags(array $rows, array $flags): array
+    {
+        foreach ($rows as &$row) {
+            foreach ($flags as $flag) {
+                $row[$flag] = (bool) $row[$flag];
+            }
+        }
+
+        return $rows;
     }
 }
