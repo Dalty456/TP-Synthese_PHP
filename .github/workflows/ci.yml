@@ -2,10 +2,23 @@ name: CI
 
 on:
   pull_request:
+    branches: [develop, main]
   push:
-    branches: [main]
+    branches: [develop, main]
 
 jobs:
+  # Seul "develop" peut être mergé dans "main" (release).
+  verifier-branche-source:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuser les PR vers main qui ne viennent pas de develop
+        run: |
+          if [ "${{ github.head_ref }}" != "develop" ]; then
+            echo "::error::Les PR vers main doivent venir de develop (branche actuelle : ${{ github.head_ref }}). Ouvrez la PR vers develop."
+            exit 1
+          fi
+
   check:
     runs-on: ubuntu-latest
     defaults:
