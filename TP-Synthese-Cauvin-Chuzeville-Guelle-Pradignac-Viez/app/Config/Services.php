@@ -29,4 +29,28 @@ class Services extends BaseService
      *     return new \CodeIgniter\Example();
      * }
      */
+
+    /**
+     * Service d'authentification (session + « se souvenir de moi »).
+     */
+    public static function auth(bool $getShared = true): \App\Libraries\AuthService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('auth');
+        }
+
+        return new \App\Libraries\AuthService();
+    }
+
+    /**
+     * Service d'envoi des mails de l'application.
+     */
+    public static function notifier(bool $getShared = true): \App\Libraries\MailService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('notifier');
+        }
+
+        return new \App\Libraries\MailService();
+    }
 }

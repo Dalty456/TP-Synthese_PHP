@@ -259,3 +259,74 @@
         align-items: center;
     }
 }
+/* États manquants sur les pages de détail */
+.etat-prevu {
+    background-color: #007bff;
+    color: white;
+}
+
+.etat-en-attente {
+    background-color: #ffc107;
+    color: #333;
+}
+
+/* Boutons d'action répartis (formulaires de modification) */
+.action-buttons-spread {
+    justify-content: space-between;
+}
+
+.action-buttons-group {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-action.btn-neutral {
+    background-color: #6c757d;
+    box-shadow: -4px -4px 0 #495057;
+}
+
+.btn-action.btn-danger-action {
+    background-color: #dc3545;
+    box-shadow: -4px -4px 0 #c82333;
+}
+
+/* Lignes du formulaire de rattrapage */
+.form-group-row {
+    display: flex;
+    gap: 15px;
+}
+
+.form-group.half {
+    flex: 1;
+}
+
+/* Rattrapages liés à un DS et refus commenté */
+.rattrapages-lies,
+.refus-form {
+    margin-top: 20px;
+    padding: 15px 20px;
+    background: #fff;
+    border-radius: 8px;
+}
+
+.rattrapages-lies ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.rattrapages-lies li {
+    margin-bottom: 6px;
+}
+
+.refus-form textarea {
+    width: 100%;
+    min-height: 70px;
+    margin: 8px 0 12px;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.inline-form {
+    display: inline;
+}

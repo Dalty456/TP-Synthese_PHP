@@ -6,8 +6,10 @@ use CodeIgniter\Config\BaseConfig;
 
 class Email extends BaseConfig
 {
-    public string $fromEmail  = 'mysgrds.supp@gmail.com';
-    public string $fromName   = 'MYSGRDS Support';
+    // Les identifiants SMTP ne sont jamais écrits ici : ils viennent de .env
+    // (email.fromEmail, email.SMTPHost, email.SMTPUser, email.SMTPPass...).
+    public string $fromEmail  = '';
+    public string $fromName   = 'MySGRDS';
     public string $recipients = '';
 
     /**
@@ -28,18 +30,17 @@ class Email extends BaseConfig
     /**
      * SMTP Server Hostname
      */
-    public string $SMTPHost = 'smtp.gmail.com';
+    public string $SMTPHost = '';
 
     /**
      * SMTP Username
      */
-    public string $SMTPUser = 'mysgrds.supp@gmail.com';
+    public string $SMTPUser = '';
 
     /**
      * SMTP Password
      */
-    /*public string $SMTPPass = 'pkib vazs fehx gwzh';*/
-    public string $SMTPPass = 'jgmhoopvnjqdqogd';
+    public string $SMTPPass = '';
 
     /**
      * SMTP Port
