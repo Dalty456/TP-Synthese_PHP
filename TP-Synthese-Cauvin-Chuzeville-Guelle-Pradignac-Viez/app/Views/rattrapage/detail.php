@@ -5,7 +5,7 @@
 Détail Rattrapage
 <?= $this->endSection() ?>
 
-<?= $this->section('backUrl') ?><?= base_url('rattrapage') ?><?= $this->endSection() ?>
+<?= $this->section('backUrl') ?><?= site_url('rattrapage') ?><?= $this->endSection() ?>
 
 <?= $this->section('navbarTitle') ?>
 MySGRDS | Visionner Rattrapage
@@ -16,14 +16,6 @@ MySGRDS | Visionner Rattrapage
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-
-<?php if (session()->getFlashdata('success')): ?>
-    <div class="alert alert-success"><?= session()->getFlashdata('success') ?></div>
-<?php endif; ?>
-
-<?php if (session()->getFlashdata('error')): ?>
-    <div class="alert alert-danger"><?= session()->getFlashdata('error') ?></div>
-<?php endif; ?>
 
 <div class="ds-detail-container">
     <div class="ds-detail-layout">
@@ -48,7 +40,9 @@ MySGRDS | Visionner Rattrapage
 
             <div class="info-group">
                 <label>Date du DS initial</label>
-                <div class="info-value"><?= esc(date('d/m/Y', strtotime($rattrapage['date_ds']))) ?></div>
+                <div class="info-value">
+                    <a href="<?= site_url('ds/detail/' . $rattrapage['id_ds']) ?>"><?= esc(date('d/m/Y', strtotime($rattrapage['date_ds']))) ?></a>
+                </div>
             </div>
 
             <div class="info-group-row">
@@ -82,9 +76,7 @@ MySGRDS | Visionner Rattrapage
 
             <div class="info-group">
                 <label>État</label>
-                <div class="info-value etat-badge <?= $rattrapage['etat'] === 'EN ATTENTE' ? 'etat-rattraper' : ($rattrapage['etat'] === 'REFUSE' ? 'etat-refuse' : 'etat-termine') ?>">
-                    <?= esc(strtolower($rattrapage['etat'])) ?>
-                </div>
+                <div><?= etat_badge($rattrapage['etat'], etats_rattrapage()) ?></div>
             </div>
         </div>
 
@@ -148,9 +140,9 @@ MySGRDS | Visionner Rattrapage
     </div>
 
     <!-- Bouton d'action -->
-    <?php if (session()->get('fonction') === 'ENS'): ?>
+    <?php if ($peutModifier): ?>
     <div class="action-buttons">
-        <a href="<?= base_url('rattrapage/modifier/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-validate">
+        <a href="<?= site_url('rattrapage/modifier/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-validate">
             <span class="btn-icon">✎</span> Modifier le rattrapage
         </a>
     </div>

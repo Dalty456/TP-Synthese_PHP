@@ -5,20 +5,11 @@
 Modifier Rattrapage
 <?= $this->endSection() ?>
 
-<?= $this->section('backUrl') ?><?= base_url('rattrapage/detail/' . $rattrapage['id_rattrapage']) ?><?= $this->endSection() ?>
+<?= $this->section('backUrl') ?><?= site_url('rattrapage/detail/' . $rattrapage['id_rattrapage']) ?><?= $this->endSection() ?>
 
 <?= $this->section('styles') ?>
 <link href="<?= base_url('assets/css/ds-ajout.css') ?>" rel="stylesheet" />
 <link href="<?= base_url('assets/css/ds-detail.css') ?>" rel="stylesheet" />
-<style>
-.form-group-row {
-    display: flex;
-    gap: 15px;
-}
-.form-group.half {
-    flex: 1;
-}
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('navbarTitle') ?>
@@ -107,18 +98,12 @@ MySGRDS | Modifier Rattrapage
 
             <div class="form-group">
                 <label for="duration">Durée de l'évaluation</label>
-                <?php 
-                    // Convertir les minutes en format HH:MM
-                    $heures = floor($rattrapage['duree_minutes'] / 60);
-                    $mins = $rattrapage['duree_minutes'] % 60;
-                    $dureeFomatee = sprintf('%02d:%02d', $heures, $mins);
-                ?>
                 <?php echo form_input([
                     'name' => 'duration',
                     'id' => 'duration',
                     'type' => 'time',
                     'class' => 'form-input',
-                    'value' => set_value('duration', $dureeFomatee),
+                    'value' => set_value('duration', minutes_en_duree((int) $rattrapage['duree_minutes'])),
                     'required' => true
                 ]); ?>
                 <?= validation_show_error('duration') ?>
@@ -134,7 +119,6 @@ MySGRDS | Modifier Rattrapage
                     type="text" 
                     placeholder="Rechercher un étudiant..." 
                     id="student-search"
-                    value="<?= esc($keyword) ?>"
                     onkeyup="filterStudents()"
                 >
             </div>
@@ -162,10 +146,10 @@ MySGRDS | Modifier Rattrapage
                                 <td><?= $student['justifie'] ? 'Oui' : 'Non' ?></td>
                                 <td>
                                     <?php echo form_checkbox(
-                                        'rattrape[' . esc($student['id']) . ']',
+                                        'convoque[' . $student['id'] . ']',
                                         '1',
-                                        set_checkbox('rattrape[' . esc($student['id']) . ']', '1', $student['rattrape']),
-                                        'id="rattrape_' . esc($student['id']) . '"'
+                                        (bool) set_checkbox('convoque[' . $student['id'] . ']', '1', $student['convoque']),
+                                        ['id' => 'convoque_' . $student['id']]
                                     ); ?>
                                 </td>
                             </tr>
@@ -178,29 +162,27 @@ MySGRDS | Modifier Rattrapage
                     </tbody>
                 </table>
 
-                <div class="pagination-container">
-                    <?= $pager->links('default', 'default_full') ?>
-                </div>
             </div>
         </div>
     </div>
 
     <!-- Boutons -->
-    <div class="action-buttons" style="justify-content: space-between;">
-        <div style="display: flex; gap: 10px;">
-            <a href="<?= base_url('rattrapage/detail/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-refuse" style="background-color: #6c757d; box-shadow: -4px -4px 0 #495057;">
-                <span class="btn-icon">←</span> Annuler
+    <div class="action-buttons action-buttons-spread">
+        <div class="action-buttons-group">
+            <a href="<?= site_url('rattrapage/detail/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-refuse btn-neutral">
+                <span class="btn-icon">←</span> Retour
             </a>
-            <a href="<?= base_url('rattrapage/refuser/' . $rattrapage['id_rattrapage']) ?>" 
-               class="btn-action btn-refuse" 
-               style="background-color: #dc3545; box-shadow: -4px -4px 0 #c82333;"
-               onclick="return confirm('Êtes-vous sûr de vouloir annuler ce rattrapage ?');">
+            <!-- Bouton rattaché au formulaire d'annulation (POST) placé plus bas -->
+            <button type="submit" form="annuler-rattrapage" class="btn-action btn-refuse btn-danger-action">
                 <span class="btn-icon">x</span> Annuler le rattrapage
-            </a>
+            </button>
         </div>
         <?php echo form_submit('submit', '✓ Enregistrer les modifications', 'class="btn-action btn-validate"'); ?>
     </div>
-    
+
+    <?php echo form_close(); ?>
+
+    <?php echo form_open('rattrapage/refuser/' . $rattrapage['id_rattrapage'], ['id' => 'annuler-rattrapage', 'class' => 'inline-form', 'data-confirm' => 'Êtes-vous sûr de vouloir annuler ce rattrapage ?']); ?>
     <?php echo form_close(); ?>
 </div>
 
