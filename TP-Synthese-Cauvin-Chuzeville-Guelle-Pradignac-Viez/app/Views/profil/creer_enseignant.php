@@ -19,14 +19,11 @@
 
 <div class="auth-container">
     <h1 class="logo-text">Ajouter un Enseignant</h1>
-    <p class="subtitle">Le mot de passe sera : <strong>changeme123</strong></p>
+    <p class="subtitle">L'enseignant recevra un mail pour choisir son mot de passe.</p>
 
-    <?php
-    helper('form');
-    // Gestion des erreurs
-    if (isset($validation)) : ?>
-        <div class="alert-error" style="color: red; margin-bottom: 15px;">
-            <?= $validation->listErrors(); ?>
+    <?php if (validation_errors() !== []) : ?>
+        <div class="alert-error">
+            <?= validation_list_errors() ?>
         </div>
     <?php endif; ?>
 
