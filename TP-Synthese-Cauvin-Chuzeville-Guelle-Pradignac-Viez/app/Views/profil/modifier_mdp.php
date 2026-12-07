@@ -22,25 +22,6 @@ MySGRDS | Modification mot de passe
         <p class="subtitle">Entrez les informations demandées</p>
     </div>
 
-    <?php if (session()->getFlashdata('error')): ?>
-        <div class="alert alert-danger">
-            <?= session()->getFlashdata('error') ?>
-        </div>
-    <?php endif; ?>
-
-    <?php if (session()->getFlashdata('errors')): ?>
-        <div class="alert alert-danger">
-            <?= implode('<br>', session()->getFlashdata('errors')) ?>
-        </div>
-    <?php endif; ?>
-
-    <?php if (session()->getFlashdata('message')): ?>
-        <div class="alert alert-success">
-            <?= session()->getFlashdata('message') ?>
-        </div>
-    <?php endif; ?>
-
-    <?php helper('form'); ?>
     <?= form_open('profil/sauvegarder', ['class' => 'form-mdp']); ?>
 
     <div class="form-group">
@@ -76,7 +57,7 @@ MySGRDS | Modification mot de passe
     <div class="form-buttons">
         <a href="<?= site_url('profil') ?>" class="btn-action btn-secondary">Annuler</a>
 
-        <?= form_submit('submit', 'Créer', ['class' => 'btn-action btn-primary']); ?>
+        <?= form_submit('submit', 'Enregistrer', ['class' => 'btn-action btn-primary']); ?>
     </div>
     <?= form_close(); ?>
 

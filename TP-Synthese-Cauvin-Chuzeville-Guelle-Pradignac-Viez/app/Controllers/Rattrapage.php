@@ -2,45 +2,36 @@
 
 namespace App\Controllers;
 
-use App\Controllers\BaseController;
-use App\Models\AbsentModel;
 use App\Models\DsModel;
-use App\Models\TeachersModel;
-use App\Models\StudentsModel;
 use App\Models\RattrapageModel;
-use App\Models\SemestersModel;
 use App\Models\RessourceModel;
-use App\Controllers\AuthController;
+use App\Models\SemestersModel;
+use App\Models\StudentsModel;
+use App\Models\TeachersModel;
 
+/**
+ * Gestion des rattrapages.
+ *
+ * Connexion et rôle sont contrôlés par les filtres des routes ; les méthodes
+ * vérifient en plus que l'enseignant agit bien sur son propre DS/rattrapage.
+ */
 class Rattrapage extends BaseController
 {
-    protected $rattrapageModel;
-    protected $dsModel;
-    protected $teacherModel;
-    protected $studentModel;
-    protected $semesterModel;
-    protected $resourceModel;
-    protected $absenceModel;
-    protected $authController;
-    protected $emailControl;
+    protected RattrapageModel $rattrapageModel;
+    protected DsModel $dsModel;
+    protected TeachersModel $teacherModel;
+    protected StudentsModel $studentModel;
+    protected SemestersModel $semesterModel;
+    protected RessourceModel $resourceModel;
 
     public function __construct()
     {
-        helper(['form']);
-
-        
-        
-        $this->rattrapageModel = new RattrapageModel();
-        $this->dsModel = new DsModel();
-        $this->teacherModel = new TeachersModel();
-        $this->studentModel = new StudentsModel();
-        $this->semesterModel = new SemestersModel();
-        $this->resourceModel = new RessourceModel();
-        $this->absenceModel = new AbsentModel();
-        $this->authController = new Auth();
-        $this->emailControl = new MailController();
-        
-        session()->set('role', $this->teacherModel->getRole());
+        $this->rattrapageModel = model(RattrapageModel::class);
+        $this->dsModel = model(DsModel::class);
+        $this->teacherModel = model(TeachersModel::class);
+        $this->studentModel = model(StudentsModel::class);
+        $this->semesterModel = model(SemestersModel::class);
+        $this->resourceModel = model(RessourceModel::class);
     }
 
     /**
@@ -48,375 +39,310 @@ class Rattrapage extends BaseController
      */
     public function index()
     {
+        $this->dsModel->recalculerEtats();
 
-        if ($this->authController->isConnected()) {
-            return redirect()->to('connecter')->with('error', 'Vous n\'êtes pas connecté.');
-        }
+        $filters = $this->listFilters(etats_rattrapage());
 
-        $this->rattrapageModel->updateEtatByDate();
-
-        $perPage = max((int) ($this->request->getGet('perPage') ?? 10), 1);
-        
-        $filters = [
-            'keyword' => $this->request->getGet('keyword') ?? '',
-            'resource' => $this->request->getGet('resource') ?? '',
-            'semester' => $this->request->getGet('semester') ?? '',
-            'teacher' => $this->request->getGet('teacher') ?? '',
-            'date_debut' => $this->request->getGet('date_debut') ?? '',
-            'date_fin' => $this->request->getGet('date_fin') ?? ''
-        ];
-
-        $data['rattrapagesList'] = $this->rattrapageModel->getPaginatedRattrapages($perPage, $filters);
+        $data['rattrapagesList'] = $this->rattrapageModel->getPaginatedRattrapages($this->perPage(), $filters);
         $data['pager'] = $this->rattrapageModel->pager;
         $data['filters'] = $filters;
 
         $data['semesters'] = $this->semesterModel->getAllSemestersForDropdown();
         $data['resources'] = $this->resourceModel->getAllResourcesForDropdown();
         $data['teachers'] = $this->teacherModel->getAllTeachersForDropdown();
+        $data['etats'] = etats_rattrapage();
 
         return view('rattrapage/index', $data);
     }
 
     /**
-     * Formulaire d'ajout d'un rattrapage (depuis un DS)
+     * Formulaire d'ajout d'un rattrapage depuis un DS (ENS)
      */
-    public function ajout($idDs)
+    public function ajout(int $idDs)
     {
+        $ds = $this->dsModel->getDsWithDetails($idDs);
 
-        if ($this->authController->isConnected()) {
-            return redirect()->to('connecter')->with('error', 'Vous n\'êtes pas connecté.');
+        if ($redirect = $this->refuseSiPasResponsable($ds)) {
+            return $redirect;
         }
 
-        if ($this->authController->isENS()) {
-            return redirect()->to('rattrapage')->with('error', 'Vous n\'avez pas la permission d\'accéder à cette page.');
-        }
-        $dataArray = $this->dsModel->getDsWithDetails($idDs);
-        
-        if (!$dataArray) {
-            return redirect()->to('ds')->with('error', 'DS non trouvé');
+        $students = $this->studentModel->getCandidatsRattrapage($idDs);
+
+        if ($students === []) {
+            return redirect()->to(site_url('ds/detail/' . $idDs))
+                ->with('error', 'Tous les absents de ce DS sont déjà convoqués à un rattrapage.');
         }
 
-        $data['DSInformation'] = [
-            'idDs' => $dataArray['id_ds'],
-            'codeEnseignant' => $dataArray['enseignant_code'], 
-            'semester' => $dataArray['semestre_code'], 
-            'resource' => $dataArray['coderessource'] . ' ' . $dataArray['nomressource'], 
-            'teacher' => $dataArray['enseignant_complet'], 
-            'date' => $dataArray['date_ds'], 
-            'type' => $dataArray['type_exam'], 
-            'duration' => $dataArray['duree_minutes']
-        ];
-
-        $perPage = max((int) ($this->request->getGet('perPage') ?? 10), 1);
-        $keyword = $this->request->getGet('keyword') ?? '';
-
-        $data['keyword'] = $keyword;
-        $data['students'] = $this->studentModel->getPaginatedStudentsByDSiD($idDs, $perPage, $keyword);
-        $data['pager'] = $this->studentModel->pager;
-        $data['types'] = ['MACHINE' => 'Machine', 'ORAL' => 'Oral', 'PAPIER' => 'Papier'];
-
-        return view('rattrapage/ajout', $data);
+        return view('rattrapage/ajout', [
+            'ds'       => $ds,
+            'students' => $students,
+            'types'    => types_examen(),
+        ]);
     }
 
-    public function save($idDs)
+    /**
+     * Enregistrement d'un rattrapage (ENS)
+     */
+    public function save(int $idDs)
     {
+        $ds = $this->dsModel->getDsWithDetails($idDs);
 
-        if ($this->authController->isConnected()) {
-            return redirect()->to('connecter')->with('error', 'Vous n\'êtes pas connecté.');
+        if ($redirect = $this->refuseSiPasResponsable($ds)) {
+            return $redirect;
         }
 
-        if ($this->authController->isENS()) {
-            return redirect()->to('rattrapage')->with('error', 'Vous n\'avez pas la permission d\'accéder à cette page.');
-        }
-        $request = \Config\Services::request();
-        $post = $request->getPost();
-
-        $studentModel = new StudentsModel();
-        $perPage = max((int) ($this->request->getGet('perPage') ?? 10), 1);
-        $keyword = $this->request->getGet('keyword') ?? '';
-        $students = $studentModel->getPaginatedStudentsByDSiD($idDs, $perPage, $keyword);
-
-        $justifies = $post['justify'] ?? [];
-        foreach ($students as $s) {
-            $sid = $s['id'];
-            if (!isset($justifies[$sid])) {
-                $justifies[$sid] = 'off';
-            }
-        }
-        $post['justify'] = $justifies;
-
-        $dsInformation = $this->dsModel->getDsWithDetails($idDs);
-
-        $semesterCode = $dsInformation['semestre_code'];
-        $resourceCode = $dsInformation['coderessource'] . ' ' . $dsInformation['nomressource'];
-        $teacherName = $dsInformation['enseignant_complet'];
-
-        $rules = [
-            'semester' => 'required|in_list[' . $semesterCode . ']',
-            'resource' => 'required|in_list[' . $resourceCode . ']',
-            'teacher' => 'required|in_list[' . $teacherName . ']',
-            'date' => 'required|valid_date',
-            'hour' => 'required|regex_match[/^(?:[01]\d|2[0-3]):[0-5]\d$/]',
-            'type' => 'required|in_list[MACHINE,PAPIER,ORAL]',
-            'duration' => 'required|regex_match[/^(?:[01]\d|2[0-3]):[0-5]\d$/]',
-            'room' => 'required|alpha_numeric_space|max_length[3]|min_length[3]'
-        ];
-
-        $validation = \Config\Services::validation();
-        $validation->setRules($rules);
-        $isValid = $validation->run($post);
-
-        foreach ($post['justify'] as $val) {
-            if (!in_array($val, ['on', 'off'], true)) {
-                $validation->setError('justify', 'Valeur invalide pour justify');
-                $isValid = false;
-                break;
-            }
+        if (!$this->validate($this->rules())) {
+            return redirect()->back()->withInput();
         }
 
-        if (!$isValid) {
-            $data = [
-                'validation' => $validation,
-                'DSInformation' => array_merge($post, ['idDs' => $idDs]),
-                'types' => ['MACHINE' => 'MACHINE', 'ORAL' => 'ORAL', 'PAPIER' => 'PAPIER'],
-                'students' => $students,
-                'keyword' => $keyword,
-                'old_justify' => $post['justify'] ?? []
-            ];
+        $convoques = $this->postedConvoques($this->studentModel->getCandidatsRattrapage($idDs));
 
-            return view('rattrapage/ajout', $data);
+        if ($convoques === []) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Sélectionnez au moins un étudiant à convoquer.');
         }
 
-        $informations = $post;
-
-        $duration = substr($informations['duration'], 0, 2) * 60 + substr($informations['duration'], 3, 2);
-
-        $data = [
-            'id_ds' => (int) $idDs,
-            'code' => $informations['codeEnseignant'],
-            'date_rattrapage' => $informations['date'],
-            'duree_minutes' => $duration,
-            'heure_debut' => $informations['hour'],
-            'etat' => 'PREVU',
-            'mail_envoye' => 0,
-            'type_exam' => $informations['type'],
-            'salle' => $informations['room']
-        ];
-
-        foreach ($students as $student) {
-            $codeEtudiant = $student['id'];
-            $justified = ($post['justify'][$codeEtudiant] === 'on') ? 1 : 0;
-            $this->absenceModel->markForMakeup((int) $idDs, $codeEtudiant, $justified);
-            if ($justified === 1){
-                 $message = "<p>Bonjour " . $student['prenom'] . " " . $student['nom'] . ",</p>"
-                        . "<p>Un rattrapage a été programmé pour le DS initialement prévu le " . $dsInformation['date_ds'] . ".</p>"
-                        . "<p><b>Détails du rattrapage :</b><br>"
-                        . "Date : " . $informations['date'] . "<br>"
-                        . "Heure : " . $informations['hour'] . "<br>"
-                        . "Durée : " . $informations['duration'] . "<br>"
-                        . "Salle : " . $informations['room'] . "<br>"
-                        . "Type : " . $informations['type'] . "</p>"
-                        . "<p>Veuillez vous présenter à l'heure indiquée.</p>"
-                        . "<p>Cordialement,<br>L'équipe MySGRDS</p>";
-                $this->emailControl->sendMail($student['email'], 'Nouveau Rattrapage le ' . $informations['date'], $message );
-            }
-        }
-
-        $rattrapageModel = new RattrapageModel();
-
-        $dsModel = new DsModel();
-        $dsModel->setEtat($idDs, 'PREVU');
-
-        $rattrapageId = $rattrapageModel->insertRattrapage($data);
+        // L'enseignant vient du DS, jamais d'un champ du formulaire
+        $rattrapageId = $this->rattrapageModel->createWithStudents(
+            ['id_ds' => $idDs, 'code' => $ds['enseignant_code'], 'mail_envoye' => 0] + $this->postedData(),
+            array_column($convoques, 'id')
+        );
 
         if (!$rattrapageId) {
             return redirect()->back()->withInput()->with('error', 'Erreur lors de la création du rattrapage');
         }
 
-        return redirect()->to('rattrapage')->with('success', 'Rattrapage ajouté avec succès');
-    
+        // Les convocations ne partent qu'une fois le rattrapage enregistré
+        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($rattrapageId);
+        $allSent = $this->notifyStudents(
+            $convoques,
+            'Rattrapage le ' . date('d/m/Y', strtotime($rattrapage['date_rattrapage'])),
+            'rattrapage_cree',
+            $rattrapage
+        );
+        $this->rattrapageModel->markMailSent($rattrapageId, $allSent);
+
+        return redirect()->to(site_url('rattrapage/detail/' . $rattrapageId))
+            ->with('success', 'Rattrapage ajouté avec succès');
     }
 
-    //A appler quand on annule un rattrapage
-    public function refuser($id)
-    {
-        if ($this->authController->isConnected()) {
-            return redirect()->to('connecter')->with('error', 'Vous n\'êtes pas connecté.');
-        }
-
-        if ($this->authController->isENS()) {
-            return redirect()->to('rattrapage')->with('error', 'Vous n\'avez pas la permission d\'accéder à cette page.');
-        }
-        if (!$id) {
-            return redirect()->to('rattrapage')->with('error', 'ID du rattrapage non spécifié');
-        }
-
-        $rattrapage = $this->rattrapageModel->find($id);
-        if (!$rattrapage) {
-            return redirect()->to('rattrapage')->with('error', 'Rattrapage non trouvé');
-        }
-
-        $this->rattrapageModel->updateEtat($id, 'REFUSE');
-        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
-
-        $students = $this->studentModel->getPaginatedStudentsByDSiD($rattrapage['id_ds'], 1000, null);
-
-        foreach ($students as $student) {
-            $this->absenceModel->markForMakeup($rattrapage['id_ds'], $student['id'], 0);
-            $this->emailControl->sendMail($student['email'], 'Rattrapage ANNULÉ pour le DS du ' . $rattrapage['date_ds'], 
-                "<p>Bonjour " . $student['prenom'] . " " . $student['nom'] . ",</p>"
-                . "<p>Le rattrapage initialement prévu le " . $rattrapage['date_rattrapage'] . " pour le DS du " . $rattrapage['date_ds'] . " a été annulé.</p>"
-                . "<p>Cordialement,<br>L'équipe MySGRDS</p>"
-            );
-        }
-
-        return redirect()->to('rattrapage')->with('success', 'Rattrapage annulé avec succès.');
-    }
     /**
      * Détail d'un rattrapage
      */
-    public function detail($id)
+    public function detail(int $id)
     {
-        if ($this->authController->isConnected()) {
-            return redirect()->to('connecter')->with('error', 'Vous n\'êtes pas connecté.');
-        }
-
         $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
-        
+
         if (!$rattrapage) {
-            return redirect()->to('rattrapage')->with('error', 'Rattrapage non trouvé');
+            return redirect()->to(site_url('rattrapage'))->with('error', 'Rattrapage non trouvé');
         }
 
-        $perPage = max((int) ($this->request->getGet('perPage') ?? 10), 1);
-        $keyword = $this->request->getGet('keyword') ?? '';
+        $keyword = (string) ($this->request->getGet('keyword') ?? '');
 
-        // Récupérer les étudiants absents du DS associé
-        $data['students'] = $this->studentModel->getPaginatedAbsentStudentsAndRattrapeByDSiD($rattrapage['id_ds'], $perPage, $keyword);
+        $data['students'] = $this->studentModel->getRattrapantsPaginated($id, (int) $rattrapage['id_ds'], $this->perPage(), $keyword);
         $data['pager'] = $this->studentModel->pager;
         $data['keyword'] = $keyword;
         $data['rattrapage'] = $rattrapage;
+        $data['peutModifier'] = $this->estResponsable($rattrapage) && $rattrapage['etat'] !== 'REFUSE';
 
         return view('rattrapage/detail', $data);
     }
 
     /**
-     * Formulaire de modification d'un rattrapage
+     * Formulaire de modification d'un rattrapage (ENS)
      */
-    public function modifier($id)
+    public function modifier(int $id)
     {
-
-        if ($this->authController->isConnected()) {
-            return redirect()->to('connecter')->with('error', 'Vous n\'êtes pas connecté.');
-        }
-
-        if ($this->authController->isENS()) {
-            return redirect()->to('rattrapage')->with('error', 'Vous n\'avez pas la permission d\'accéder à cette page.');
-        }
         $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
-        
-        if (!$rattrapage) {
-            return redirect()->to('rattrapage')->with('error', 'Rattrapage non trouvé');
+
+        if ($redirect = $this->refuseSiPasModifiable($rattrapage)) {
+            return $redirect;
         }
 
-        $perPage = max((int) ($this->request->getGet('perPage') ?? 10), 1);
-        $keyword = $this->request->getGet('keyword') ?? '';
-
-        // Récupérer les étudiants absents du DS associé
-        $data['students'] = $this->studentModel->getPaginatedStudentsByDSiD($rattrapage['id_ds'], $perPage, $keyword);
-        $data['pager'] = $this->studentModel->pager;
-        $data['keyword'] = $keyword;
-        $data['rattrapage'] = $rattrapage;
-        $data['types'] = ['MACHINE' => 'Machine', 'ORAL' => 'Oral', 'PAPIER' => 'Papier'];
-        $data['validation'] = \Config\Services::validation();
-
-        return view('rattrapage/modifier', $data);
+        return view('rattrapage/modifier', [
+            'rattrapage' => $rattrapage,
+            'students'   => $this->studentModel->getCandidatsRattrapage((int) $rattrapage['id_ds'], $id),
+            'types'      => types_examen(),
+        ]);
     }
 
     /**
-     * Mise à jour d'un rattrapage
+     * Mise à jour d'un rattrapage (ENS)
      */
-    public function update($id)
+    public function update(int $id)
     {
-        if ($this->authController->isConnected()) {
-            return redirect()->to('connecter')->with('error', 'Vous n\'êtes pas connecté.');
+        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
+
+        if ($redirect = $this->refuseSiPasModifiable($rattrapage)) {
+            return $redirect;
         }
 
-        if ($this->authController->isENS()) {
-            return redirect()->to('rattrapage')->with('error', 'Vous n\'avez pas la permission d\'accéder à cette page.');
-        }
-        $rattrapage = $this->rattrapageModel->find($id);
-        
-        if (!$rattrapage) {
-            return redirect()->to('rattrapage')->with('error', 'Rattrapage non trouvé');
+        if (!$this->validate($this->rules())) {
+            return redirect()->back()->withInput();
         }
 
-        $rules = [
-            'date' => 'required|valid_date',
-            'hour' => 'required|regex_match[/^(?:[01]\d|2[0-3]):[0-5]\d$/]',
-            'type' => 'required|in_list[MACHINE,PAPIER,ORAL]',
-            'duration' => 'required|regex_match[/^(?:[01]\d|2[0-3]):[0-5]\d$/]',
-            'room' => 'required|alpha_numeric|max_length[3]|min_length[3]'
-        ];
+        $idDs = (int) $rattrapage['id_ds'];
+        $convoques = $this->postedConvoques($this->studentModel->getCandidatsRattrapage($idDs, $id));
 
-        $this->rattrapageModel->updateEtat($id, 'PREVU');
-
-        if (!$this->validate($rules)) {
-            $rattrapageDetails = $this->rattrapageModel->getRattrapageWithDetails($id);
-            $data['rattrapage'] = $rattrapageDetails;
-            $data['types'] = ['MACHINE' => 'Machine', 'ORAL' => 'Oral', 'PAPIER' => 'Papier'];
-            $data['validation'] = $this->validator;
-
-            return view('rattrapage/modifier', $data);
+        if ($convoques === []) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Sélectionnez au moins un étudiant, ou annulez le rattrapage.');
         }
 
-        // Récupérer les données du formulaire
-        $post = $this->request->getPost();
-        
-        // Convertir la durée en minutes
-        $duration = $post['duration'];
-        list($heures, $minutes) = explode(':', $duration);
-        $dureeMinutes = ($heures * 60) + $minutes;
+        $anciens = $this->studentModel->getRattrapants($id, $idDs);
 
-        $rattrapageData = [
-            'date_rattrapage' => $post['date'],
-            'duree_minutes' => $dureeMinutes,
-            'heure_debut' => $post['hour'],
-            'salle' => $post['room'],
-            'type_exam' => $post['type']
-        ];
-
-        $success = $this->rattrapageModel->updateRattrapage($id, $rattrapageData);
-
-        if (!$success) {
+        if (!$this->rattrapageModel->updateWithStudents($id, $idDs, $this->postedData(), array_column($convoques, 'id'))) {
             return redirect()->back()->withInput()->with('error', 'Erreur lors de la modification du rattrapage');
         }
 
-        $rattrapes = $this->request->getPost('rattrape') ?? [];
         $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
-        
-        $students = $this->studentModel->getPaginatedStudentsByDSiD($rattrapage['id_ds'], 1000, null);
-        
-        foreach ($students as $student) {
-            $codeEtudiant = $student['id'];
-            $rattrape = isset($rattrapes[$codeEtudiant]) ? 1 : 0;
-            $this->absenceModel->markForMakeup($rattrapage['id_ds'], $codeEtudiant, $rattrape);
-            $this->emailControl->sendMail($student['email'], 'Modification Rattrapage le ' . $post['date'], 
-                "<p>Bonjour " . $student['prenom'] . " " . $student['nom'] . ",</p>"
-                . "<p>Le rattrapage initialement prévu a été modifié. Voici les nouveaux détails :</p>"
-                . "<p><b>Détails du rattrapage :</b><br>"
-                . "Ressource : " . $rattrapage['coderessource'] . ' ' . $rattrapage['nomressource'] . "<br>"
-                . "Date : " . $post['date'] . "<br>"
-                . "Heure : " . $post['hour'] . "<br>"
-                . "Durée : " . $post['duration'] . "<br>"
-                . "Salle : " . $post['room'] . "<br>"
-                . "Type : " . $post['type'] . "</p>"
-                . "<p>Veuillez vous présenter à l'heure indiquée.</p>"
-                . "<p>Cordialement,<br>L'équipe MySGRDS</p>"
-            );
+        $date = date('d/m/Y', strtotime($rattrapage['date_rattrapage']));
+
+        // Seuls les étudiants concernés sont prévenus : les convoqués reçoivent
+        // les nouvelles modalités, ceux retirés de la liste une annulation.
+        $allSent = $this->notifyStudents($convoques, 'Modification du rattrapage du ' . $date, 'rattrapage_modifie', $rattrapage);
+        $this->rattrapageModel->markMailSent($id, $allSent);
+
+        $codesConvoques = array_column($convoques, 'id');
+        $retires = array_filter($anciens, static fn (array $s): bool => !in_array($s['id'], $codesConvoques, true));
+        $this->notifyStudents($retires, 'Rattrapage annulé pour le DS du ' . date('d/m/Y', strtotime($rattrapage['date_ds'])), 'rattrapage_annule', $rattrapage);
+
+        return redirect()->to(site_url('rattrapage/detail/' . $id))->with('success', 'Rattrapage modifié avec succès');
+    }
+
+    /**
+     * Annulation d'un rattrapage (ENS, POST)
+     */
+    public function refuser(int $id)
+    {
+        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
+
+        if ($redirect = $this->refuseSiPasModifiable($rattrapage)) {
+            return $redirect;
         }
 
-        
+        $idDs = (int) $rattrapage['id_ds'];
+        $students = $this->studentModel->getRattrapants($id, $idDs);
 
-        return redirect()->to('rattrapage/detail/' . $id)->with('success', 'Rattrapage modifié avec succès');
+        if (!$this->rattrapageModel->annuler($id, $idDs)) {
+            return redirect()->to(site_url('rattrapage/detail/' . $id))->with('error', 'Erreur lors de l\'annulation du rattrapage');
+        }
+
+        $this->notifyStudents(
+            $students,
+            'Rattrapage annulé pour le DS du ' . date('d/m/Y', strtotime($rattrapage['date_ds'])),
+            'rattrapage_annule',
+            $rattrapage
+        );
+
+        return redirect()->to(site_url('rattrapage'))->with('success', 'Rattrapage annulé avec succès.');
+    }
+
+    /**
+     * Règles de validation du formulaire de rattrapage
+     */
+    private function rules(): array
+    {
+        return [
+            'date'     => 'required|valid_date[Y-m-d]',
+            'hour'     => 'required|regex_match[/^(?:[01]\d|2[0-3]):[0-5]\d$/]',
+            'type'     => 'required|in_list[' . implode(',', array_keys(types_examen())) . ']',
+            'duration' => 'required|regex_match[/^(?:[01]\d|2[0-3]):[0-5]\d$/]',
+            'room'     => 'required|alpha_numeric|exact_length[3]',
+        ];
+    }
+
+    /**
+     * Données du rattrapage issues du formulaire validé
+     */
+    private function postedData(): array
+    {
+        return [
+            'date_rattrapage' => $this->request->getPost('date'),
+            'heure_debut'     => $this->request->getPost('hour'),
+            'duree_minutes'   => duree_en_minutes((string) $this->request->getPost('duration')),
+            'type_exam'       => $this->request->getPost('type'),
+            'salle'           => $this->request->getPost('room'),
+        ];
+    }
+
+    /**
+     * Étudiants cochés dans le formulaire, limités aux candidats autorisés
+     *
+     * @param array $candidats lignes de StudentsModel::getCandidatsRattrapage()
+     */
+    private function postedConvoques(array $candidats): array
+    {
+        $coches = (array) ($this->request->getPost('convoque') ?? []);
+
+        return array_values(array_filter($candidats, static fn (array $s): bool => isset($coches[$s['id']])));
+    }
+
+    /**
+     * Envoie le même mail à une liste d'étudiants
+     *
+     * @return bool true si tous les envois ont réussi
+     */
+    private function notifyStudents(array $students, string $subject, string $view, array $rattrapage): bool
+    {
+        $allSent = true;
+
+        foreach ($students as $student) {
+            $sent = service('notifier')->send($student['email'], $subject, $view, [
+                'student'    => $student,
+                'rattrapage' => $rattrapage,
+            ]);
+            $allSent = $allSent && $sent;
+        }
+
+        return $allSent;
+    }
+
+    /**
+     * L'utilisateur connecté est-il l'enseignant de ce DS / rattrapage ?
+     */
+    private function estResponsable(array $row): bool
+    {
+        return session()->get('fonction') === 'ENS' && $row['enseignant_code'] === $this->userCode();
+    }
+
+    /**
+     * Redirection si le DS n'existe pas ou n'appartient pas à l'enseignant
+     */
+    private function refuseSiPasResponsable($ds)
+    {
+        if (!$ds) {
+            return redirect()->to(site_url('ds'))->with('error', 'DS non trouvé');
+        }
+
+        if (!$this->estResponsable($ds)) {
+            return redirect()->to(site_url('ds/detail/' . $ds['id_ds']))
+                ->with('error', 'Seul l\'enseignant du DS peut organiser son rattrapage.');
+        }
+
+        return null;
+    }
+
+    /**
+     * Redirection si le rattrapage n'existe pas, n'appartient pas à
+     * l'enseignant ou a déjà été annulé
+     */
+    private function refuseSiPasModifiable($rattrapage)
+    {
+        if (!$rattrapage) {
+            return redirect()->to(site_url('rattrapage'))->with('error', 'Rattrapage non trouvé');
+        }
+
+        $detail = site_url('rattrapage/detail/' . $rattrapage['id_rattrapage']);
+
+        if (!$this->estResponsable($rattrapage)) {
+            return redirect()->to($detail)->with('error', 'Seul l\'enseignant du rattrapage peut le modifier.');
+        }
+
+        if ($rattrapage['etat'] === 'REFUSE') {
+            return redirect()->to($detail)->with('error', 'Ce rattrapage a été annulé et ne peut plus être modifié.');
+        }
+
+        return null;
     }
 }
