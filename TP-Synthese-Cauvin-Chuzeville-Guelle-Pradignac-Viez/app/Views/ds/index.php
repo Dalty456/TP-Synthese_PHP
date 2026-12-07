@@ -44,17 +44,24 @@ MySGRDS | DS
                 </select>
                 <select name="teacher" class="filter-select">
                     <option value="">Enseignant</option>
-                    <?php foreach ($teachers as $nom => $fullname): ?>
-                        <option value="<?= esc($nom) ?>" <?= ($filters['teacher'] ?? '') === $nom ? 'selected' : '' ?>><?= esc($fullname) ?></option>
+                    <?php foreach ($teachers as $code => $fullname): ?>
+                        <option value="<?= esc($code) ?>" <?= ($filters['teacher'] ?? '') === (string) $code ? 'selected' : '' ?>><?= esc($fullname) ?></option>
                     <?php endforeach; ?>
                 </select>
+                <select name="etat" class="filter-select">
+                    <option value="">État</option>
+                    <?php foreach ($etats as $code => $label): ?>
+                        <option value="<?= esc($code) ?>" <?= ($filters['etat'] ?? '') === $code ? 'selected' : '' ?>><?= esc($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <input type="text" name="student" class="filter-select" placeholder="Étudiant" value="<?= esc($filters['student'] ?? '') ?>">
             </div>
             <div class="date-filters">
                 <label>Fin :</label>
                 <input type="date" name="date_fin" value="<?= esc($filters['date_fin'] ?? '') ?>">
             </div>
             <div class="filter-buttons">
-                <a href="<?= base_url('ds') ?>" class="btn-filter btn-reset">Retirer les filtres</a>
+                <a href="<?= site_url('ds') ?>" class="btn-filter btn-reset">Retirer les filtres</a>
                 <button type="submit" class="btn-filter btn-search">Rechercher</button>
             </div>
         </div>
@@ -78,40 +85,14 @@ MySGRDS | DS
             <tbody>
                 <?php if (!empty($dsList)): ?>
                     <?php foreach ($dsList as $ds): ?>
-                        <tr onclick="window.location='<?= base_url('ds/detail/' . $ds['id_ds']) ?>'" style="cursor: pointer;">
+                        <tr class="clickable-row" data-href="<?= site_url('ds/detail/' . $ds['id_ds']) ?>">
                             <td><?= esc($ds['coderessource']) ?></td>
                             <td><?= esc(strtoupper($ds['enseignant_nom']) . ' ' . ucfirst($ds['enseignant_prenom'])) ?></td>
                             <td><?= esc(date('d/m/Y', strtotime($ds['date_ds']))) ?></td>
                             <td><?= esc($ds['duree_formatee']) ?></td>
                             <td><?= esc(ucfirst(strtolower($ds['type_exam']))) ?></td>
                             <td><?= esc($ds['nb_absences']) ?></td>
-                            <td>
-                                <?php
-                                // Traduire l'état pour afficher un texte compréhensible et associer une classe CSS
-                                switch ($ds['etat']) {
-                                    case 'PREVU':
-                                        $etatTexte = 'Rattrapage organisé';
-                                        $etatClass = 'etat-prevu';
-                                        break;
-                                    case 'REFUSE':
-                                        $etatTexte = 'Non-rattrapé';
-                                        $etatClass = 'etat-refuse';
-                                        break;
-                                    case 'TERMINE':
-                                        $etatTexte = 'Rattrapé';
-                                        $etatClass = 'etat-termine';
-                                        break;
-                                    case 'EN ATTENTE':
-                                    default:
-                                        $etatTexte = 'En attente';
-                                        $etatClass = 'etat-en-attente';
-                                        break;
-                                }
-                                ?>
-                                <span class="etat-badge <?= $etatClass ?>">
-                                    <?= esc($etatTexte) ?>
-                                </span>
-                            </td>
+                            <td><?= etat_badge($ds['etat'], $etats) ?></td>
                         </tr>
                     <?php endforeach; ?>
 
