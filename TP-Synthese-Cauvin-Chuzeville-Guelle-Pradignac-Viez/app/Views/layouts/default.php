@@ -18,6 +18,7 @@ $photo = $session->get('photo');
     <link href="<?= base_url('assets/css/default.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/css/header.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/css/footer.css') ?>" rel="stylesheet" />
+    <link href="<?= base_url('assets/css/pagination.css') ?>" rel="stylesheet" />
     <?= $this->renderSection('styles') ?>
 </head>
 
