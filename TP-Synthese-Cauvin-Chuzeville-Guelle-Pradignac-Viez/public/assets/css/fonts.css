@@ -1,0 +1,8 @@
+/* Police Itim hébergée localement (plus de dépendance à Google Fonts). */
+@font-face {
+    font-family: 'Itim';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/Itim-Regular.ttf') format('truetype');
+}

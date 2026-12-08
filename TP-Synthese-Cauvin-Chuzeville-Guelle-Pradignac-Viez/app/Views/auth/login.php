@@ -1,13 +1,8 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Connexion</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
-</head>
-<body>
+<?= $this->extend('layouts/auth') ?>
 
-<div class="auth-container">
+<?= $this->section('title') ?>Connexion<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
     <p class="welcome-text">Bienvenue sur</p>
     <h1 class="logo-text">MySGRDS</h1>
     <p class="subtitle">Veuillez vous connecter.</p>
@@ -50,7 +45,7 @@
             </tr>
 
             <tr>
-                <td colspan="2" style="text-align: left;">
+                <td colspan="2" class="auth-forgot">
                     <a href="<?= site_url('mot-de-passe-oublie') ?>">Mot de passe oublié</a>
                 </td>
             </tr>
@@ -74,7 +69,4 @@
             </tr>
         </table>
     <?= form_close(); ?>
-</div>
-
-</body>
-</html>
+<?= $this->endSection() ?>
