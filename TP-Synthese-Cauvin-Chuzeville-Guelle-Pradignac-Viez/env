@@ -32,6 +32,7 @@
 
 # database.default.hostname = localhost
 # database.default.database = ci4
+# database.default.schema = public
 # database.default.username = root
 # database.default.password = root
 # database.default.DBDriver = MySQLi
