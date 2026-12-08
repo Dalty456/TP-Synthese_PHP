@@ -26,6 +26,11 @@ composer install
 cp .env.example .env        # puis renseigner vos valeurs (BDD, mail)
 ```
 
+Raccourci : `./init.sh` lit les accès du `.env`, (re)crée les tables, insère les données de départ
+puis lance `php spark serve`. Options : `--charge` (jeu de données de charge `BD/initCharge.sql`),
+`--sans-serveur`, `--oui` (pas de confirmation). Il supprime les tables de l'application déjà présentes
+dans le schéma visé : sur une base partagée, renseigner `database.default.schema` (voir plus bas).
+
 Base de données : créer une base vide, puis exécuter dans l'ordre :
 
 ```bash
