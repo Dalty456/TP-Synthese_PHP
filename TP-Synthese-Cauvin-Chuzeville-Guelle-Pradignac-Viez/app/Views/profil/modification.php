@@ -28,7 +28,7 @@ MySGRDS | Modification Compte
                 <?php if (!empty($user['photo'])) : ?>
                     <img src="<?= base_url($user['photo']); ?>" alt="Profil" class="profile-photo-round">
                 <?php else : ?>
-                    <img src="https://via.placeholder.com/180" alt="Profil" class="profile-photo-round">
+                    <img src="<?= base_url('assets/images/avatar-defaut.svg') ?>" alt="Profil" class="profile-photo-round">
                 <?php endif; ?>
 
                 <div class="photo-input-group">
