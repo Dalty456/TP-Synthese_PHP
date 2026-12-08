@@ -50,3 +50,9 @@ CLAUDE.md
 # --- PDF ---
 *.pdf
 
+
+# --- Exports de cookies curl (contiennent des identifiants de session) ---
+-b
+**/-b
+*.cookies
+cookies.txt
