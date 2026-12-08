@@ -33,6 +33,7 @@ class Database extends Config
         'database'     => '',
         'DBDriver'     => 'Postgre',
         'DBPrefix'     => '',
+        'schema'       => 'public',
         'pConnect'     => false,
         'DBDebug'      => true,
         'charset'      => 'utf8',

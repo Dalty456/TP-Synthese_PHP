@@ -167,6 +167,104 @@ class TeachersModel extends Model
     }
 
     /**
+     * Liste paginée des enseignants pour la gestion par le DE
+     * (recherche sur le code, le nom, le prénom et l'email).
+     */
+    public function getPaginatedList(int $perPage, string $keyword = ''): array
+    {
+        $this->select(
+            'enseignant.code, enseignant.nom, enseignant.prenom, enseignant.email, enseignant.fonction, '
+            . '(SELECT COUNT(*) FROM enseignant_ressource er WHERE er.codeenseignant = enseignant.code) AS nb_ressources',
+            false
+        );
+
+        if ($keyword !== '') {
+            $this->groupStart()
+                    ->like('enseignant.code', $keyword, 'both', null, true)
+                    ->orLike('enseignant.nom', $keyword, 'both', null, true)
+                    ->orLike('enseignant.prenom', $keyword, 'both', null, true)
+                    ->orLike('enseignant.email', $keyword, 'both', null, true)
+                ->groupEnd();
+        }
+
+        return $this->orderBy('enseignant.nom', 'ASC')
+                    ->orderBy('enseignant.prenom', 'ASC')
+                    ->paginate($perPage, 'default');
+    }
+
+    /**
+     * L'enseignant a-t-il des DS ou des rattrapages ?
+     *
+     * La suppression d'un enseignant supprime en cascade ses DS et ses
+     * rattrapages : elle doit donc être refusée dans ce cas.
+     */
+    public function hasHistory(string $code): bool
+    {
+        return $this->db->table('ds')->where('codeenseignant', $code)->countAllResults() > 0
+            || $this->db->table('rattrapage')->where('code', $code)->countAllResults() > 0;
+    }
+
+    /**
+     * Crée un enseignant et ses ressources dans une même transaction.
+     *
+     * @param list<string> $resourceCodes
+     */
+    public function createWithResources(array $data, array $resourceCodes): bool
+    {
+        $this->db->transStart();
+
+        $this->insert($data);
+        $this->setResources($data['code'], $resourceCodes);
+
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
+    }
+
+    /**
+     * Modifie un enseignant et ses ressources dans une même transaction.
+     *
+     * @param list<string> $resourceCodes
+     */
+    public function updateWithResources(string $code, array $data, array $resourceCodes): bool
+    {
+        $this->db->transStart();
+
+        $this->update($code, $data);
+        $this->setResources($code, $resourceCodes);
+
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
+    }
+
+    /**
+     * Génère l'identifiant d'un nouvel enseignant : initiale du nom, initiale
+     * du prénom, puis numéro d'ordre sur 6 chiffres (ex. « lp000009 »),
+     * comme les identifiants existants.
+     */
+    public function generateCode(string $nom, string $prenom): string
+    {
+        $row = $this->db->query(
+            "SELECT COALESCE(MAX(CAST(SUBSTR(code, 3) AS INTEGER)), -1) AS dernier FROM enseignant WHERE code ~ '^[a-z]{2}[0-9]{6}$'"
+        )->getRowArray();
+
+        return $this->initiale($nom) . $this->initiale($prenom) . sprintf('%06d', (int) $row['dernier'] + 1);
+    }
+
+    /**
+     * Première lettre (a-z, sans accent) d'un nom ou d'un prénom ; « x » à défaut
+     */
+    private function initiale(string $texte): string
+    {
+        $ascii = function_exists('transliterator_transliterate')
+            ? (string) transliterator_transliterate('Any-Latin; Latin-ASCII; Lower()', $texte)
+            : strtolower($texte);
+
+        return preg_match('/[a-z]/', $ascii, $m) === 1 ? $m[0] : 'x';
+    }
+
+    /**
      * Récupère tous les codes enseignants pour la validation
      */
     public function getAllTeacherCodes(): array

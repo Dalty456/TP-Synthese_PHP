@@ -62,6 +62,7 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | **Commentaire** quand l'enseignant n'organise pas de rattrapage | Colonne `ds.commentaire`, saisie dans le formulaire de refus, affichage sur la page du DS |
 | Lien DS → rattrapage (cité page 12 du rapport) | Liste des rattrapages sur la page du DS, lien retour depuis le rattrapage |
 | Mail à la création d'un compte enseignant (page 12) | Fait avec le lien de choix du mot de passe |
+| Gestion des **enseignants, ressources et étudiants** par le DE (page 12) | Menu « Gestion » (rôle `role:DE`) : liste paginée avec recherche, création, modification, suppression ; ressources enseignées cochées dans le formulaire enseignant ; filtre par semestre sur ressources et étudiants. Contrôleurs `GestionEnseignants`, `GestionRessources`, `GestionEtudiants`, vues `app/Views/gestion/` |
 | Redirection vers le login sur toutes les pages (page 12) | `AuthFilter`, avec retour sur la page demandée après connexion |
 
 ## Choix à justifier dans le rapport
@@ -74,9 +75,18 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
   SQL rejouable) plutôt que par des migrations CI4, pour rester cohérent avec
   les scripts `BD/` existants.
 
+- **Suppressions de la gestion DE** : la base supprime en cascade (`ON DELETE CASCADE`) les DS d'un
+  enseignant ou d'une ressource et les absences d'un étudiant. Les suppressions sont donc refusées
+  quand il existe un historique (DS, rattrapage, absence), ainsi que pour son propre compte ; on
+  modifie ou on change l'étudiant de semestre plutôt que de le supprimer.
+- **Code d'une ressource** : format `R1.01` imposé et non modifiable, car le semestre en est déduit
+  (préfixe `R1.` → S1) par `RessourceModel::getAllResourcesBySemesters`.
+- La création d'enseignant a quitté `Profil` (routes `profil/creer-enseignant`, vue `creer_enseignant`
+  supprimées) pour `GestionEnseignants`, qui ajoute le choix du rôle et des ressources.
+
 ## Non traité (hors périmètre de cette branche)
 
-- Pages de gestion des enseignants, ressources et étudiants par le directeur des études.
+- Photo des étudiants ; import CSV des étudiants.
 - Listes limitées par défaut aux DS de l'enseignant connecté.
 - Pages `auth/*` et `profil/creer_enseignant` : elles n'utilisent toujours pas le layout commun.
 - Images de substitution chargées depuis des sites externes (`via.placeholder.com`).

@@ -40,10 +40,16 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('rattrapage', 'Rattrapage::index');
     $routes->get('rattrapage/detail/(:num)', 'Rattrapage::detail/$1');
 
-    // Directeur des études : comptes enseignants et saisie des DS
+    // Directeur des études : gestion des données de référence et saisie des DS
     $routes->group('', ['filter' => 'role:DE'], static function (RouteCollection $routes) {
-        $routes->get('profil/creer-enseignant', 'Profil::create_teacher');
-        $routes->post('profil/sauvegarder-enseignant', 'Profil::store_teacher');
+        foreach (['enseignants' => 'GestionEnseignants', 'ressources' => 'GestionRessources', 'etudiants' => 'GestionEtudiants'] as $path => $controller) {
+            $routes->get("gestion/{$path}", "{$controller}::index");
+            $routes->get("gestion/{$path}/ajouter", "{$controller}::ajout");
+            $routes->post("gestion/{$path}/sauvegarder", "{$controller}::save");
+            $routes->get("gestion/{$path}/modifier/(:segment)", "{$controller}::modifier/$1");
+            $routes->post("gestion/{$path}/modifier/(:segment)", "{$controller}::update/$1");
+            $routes->post("gestion/{$path}/supprimer/(:segment)", "{$controller}::supprimer/$1");
+        }
 
         $routes->get('ds/ajouter', 'DS::ajout');
         $routes->post('ds/sauvegarder', 'DS::save');
