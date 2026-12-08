@@ -41,3 +41,9 @@ jobs:
 
       - name: Lancer les tests PHPUnit
         run: vendor/bin/phpunit --no-coverage
+
+      - name: Style de code et imports inutilisés (PHP-CS-Fixer)
+        run: composer cs
+
+      - name: Analyse statique et code mort (PHPStan)
+        run: composer analyse -- --no-progress
