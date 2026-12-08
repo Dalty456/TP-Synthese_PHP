@@ -33,6 +33,7 @@ class Database extends Config
         'database'     => '',
         'DBDriver'     => 'Postgre',
         'DBPrefix'     => '',
+        // Schéma PostgreSQL de l'application (database.default.schema dans .env).
         'schema'       => 'public',
         'pConnect'     => false,
         'DBDebug'      => true,
