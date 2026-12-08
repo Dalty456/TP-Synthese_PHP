@@ -64,7 +64,7 @@
     </table>
 </div>
 
-<div class="pagination-container"><?= $pager->links('default', 'default_full') ?></div>
+<div class="pagination-container"><?= $pager->links('default', 'sgrds_full') ?></div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>

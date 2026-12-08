@@ -14,10 +14,11 @@ $photo = $session->get('photo');
     <title>MySGRDS | <?= $this->renderSection('title') ?></title>
     <meta name="description" content="Application MySGRDS" />
     <link rel="icon" href="<?= base_url('Logo.ico') ?>" />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="<?= base_url('assets/lib/bootstrap/css/bootstrap.min.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/css/default.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/css/header.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/css/footer.css') ?>" rel="stylesheet" />
+    <link href="<?= base_url('assets/css/pagination.css') ?>" rel="stylesheet" />
     <?= $this->renderSection('styles') ?>
 </head>
 
@@ -54,7 +55,7 @@ $photo = $session->get('photo');
                 <?php endif; ?>
 
                 <a class="btn btn-custom-profile" href="<?= site_url('profil') ?>">
-                    <img class="navbar-profile-img" src="<?= esc(!empty($photo) ? base_url($photo) : 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png', 'attr') ?>" alt="Profil" />
+                    <img class="navbar-profile-img" src="<?= esc(!empty($photo) ? base_url($photo) : base_url('assets/images/avatar-defaut.svg'), 'attr') ?>" alt="Profil" />
                 </a>
             </div>
         </div>
@@ -70,7 +71,7 @@ $photo = $session->get('photo');
             <p class="mb-0">&copy; <?= date('Y') ?> MySGRDS</p>
         </div>
     </footer>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= base_url('assets/lib/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
     <?= $this->renderSection('scripts') ?>
 </body>
 
