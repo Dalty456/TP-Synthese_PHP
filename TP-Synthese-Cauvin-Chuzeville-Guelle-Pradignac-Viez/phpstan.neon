@@ -1,0 +1,29 @@
+# Analyse statique + détection de code mort (PHPStan + shipmonk/dead-code-detector).
+# Lancer en local : composer analyse
+parameters:
+    level: 4            # niveau 4 = inclut propriétés/méthodes privées inutilisées, code inatteignable
+    paths:
+        - app
+    excludePaths:
+        - app/ThirdParty
+        - app/Views            # vues = templates, non analysables
+    bootstrapFiles:
+        - app/Config/Constants.php
+    ignoreErrors:
+        # Points d'entrée appelés par le framework (routes, filtres, config, migrations) :
+        # le détecteur de code mort ne peut pas les voir utilisés dans le code.
+        -
+            identifier: shipmonk.deadMethod
+            paths:
+                - app/Controllers/*
+                - app/Filters/*
+                - app/Config/*
+                - app/Database/*
+        -
+            identifier: shipmonk.deadProperty.neverRead
+            paths:
+                - app/Config/*
+        -
+            identifier: shipmonk.deadConstant
+            paths:
+                - app/Config/*
