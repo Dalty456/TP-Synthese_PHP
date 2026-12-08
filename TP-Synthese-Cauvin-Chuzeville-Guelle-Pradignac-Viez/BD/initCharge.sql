@@ -12,7 +12,6 @@ BEGIN;
 DELETE FROM enseignant WHERE email LIKE '%@test.sgrds.local';
 DELETE FROM etudiant   WHERE email LIKE '%@test.sgrds.local';
 
-SELECT setseed(0.42);
 
 DO $$
 DECLARE
@@ -26,6 +25,7 @@ DECLARE
     mdp TEXT := '$2y$12$iZFEnRgrwryktZLGInxPNOyk1qlhxZEy5Jxj1wG9RfyGfot.Zt8r.';
     nb_rat INT;
 BEGIN
+    PERFORM setseed(0.42);
     -- Enseignants (le dernier a un nom très long, pour tester la troncature)
     FOR i IN 1..40 LOOP
         INSERT INTO enseignant (code, nom, prenom, email, password, fonction)
