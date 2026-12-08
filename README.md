@@ -38,6 +38,22 @@ Jeu d'essai facultatif (DS, absences et rattrapages d'exemple) : `BD/initTest.sq
 Base déjà installée avec l'ancienne version : ne pas rejouer `BD.sql` (il
 supprime les tables), exécuter une seule fois `psql -d <nom_base> -f BD/maj_v2.sql`.
 
+> **Attention — base partagée avec d'autres projets** (par exemple la base
+> personnelle de l'IUT) : `BD.sql` commence par des `DROP TABLE ... CASCADE` sur
+> des noms courants (`etudiant`, `enseignant`, `personne`, `ds`...). Exécuté tel
+> quel, il supprime les tables du même nom qui existent déjà dans le schéma
+> `public`. Dans ce cas, installer l'application dans un schéma dédié :
+>
+> ```bash
+> psql -d <nom_base> -c 'CREATE SCHEMA IF NOT EXISTS sgrds'
+> export PGOPTIONS='-c search_path=sgrds'   # les scripts ne voient plus que ce schéma
+> psql -d <nom_base> -f BD/BD.sql
+> psql -d <nom_base> -f BD/initData.sql
+> unset PGOPTIONS
+> ```
+>
+> puis indiquer ce schéma dans `.env` : `database.default.schema = sgrds`.
+
 ## Lancement
 
 ```bash
