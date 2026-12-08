@@ -8,11 +8,67 @@ class RessourceModel extends Model
 {
     protected $table = 'ressource';
     protected $primaryKey = 'coderessource';
-    protected $allowedFields = ['nomressource'];
+    protected $allowedFields = ['coderessource', 'nomressource'];
+    protected $useAutoIncrement = false;
 
     protected $returnType = 'array';
     protected $useSoftDeletes = false;
     protected $useTimestamps = false;
+
+    /**
+     * Liste paginée des ressources pour la gestion par le DE
+     * (recherche sur le code et le nom, filtre par semestre).
+     */
+    public function getPaginatedList(int $perPage, string $keyword = '', string $semesterCode = ''): array
+    {
+        $this->select(
+            'ressource.coderessource, ressource.nomressource, '
+            . '(SELECT COUNT(*) FROM ds WHERE ds.coderessource = ressource.coderessource) AS nb_ds, '
+            . '(SELECT COUNT(*) FROM enseignant_ressource er WHERE er.coderessource = ressource.coderessource) AS nb_enseignants',
+            false
+        );
+
+        if ($keyword !== '') {
+            $this->groupStart()
+                    ->like('ressource.coderessource', $keyword, 'both', null, true)
+                    ->orLike('ressource.nomressource', $keyword, 'both', null, true)
+                ->groupEnd();
+        }
+
+        if ($semesterCode !== '') {
+            $this->like('ressource.coderessource', 'R' . substr($semesterCode, 1) . '.', 'after');
+        }
+
+        return $this->orderBy('ressource.coderessource', 'ASC')->paginate($perPage, 'default');
+    }
+
+    /**
+     * Toutes les ressources regroupées par semestre (« S1 » => [code => nom]),
+     * pour les cases à cocher du formulaire enseignant.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function getAllGroupedBySemester(): array
+    {
+        $grouped = [];
+
+        foreach ($this->orderBy('coderessource', 'ASC')->findAll() as $resource) {
+            $grouped['S' . substr($resource['coderessource'], 1, 1)][$resource['coderessource']] = $resource['nomressource'];
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * La ressource est-elle utilisée par un DS ?
+     *
+     * La suppression d'une ressource supprime en cascade ses DS : elle doit
+     * donc être refusée dans ce cas.
+     */
+    public function isUsed(string $code): bool
+    {
+        return $this->db->table('ds')->where('coderessource', $code)->countAllResults() > 0;
+    }
 
     public function getAllResourcesBySemesters(string $semesterCode)
     {
