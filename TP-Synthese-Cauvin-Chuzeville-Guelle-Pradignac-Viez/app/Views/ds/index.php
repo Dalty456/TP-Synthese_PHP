@@ -86,8 +86,8 @@ MySGRDS | DS
                 <?php if (!empty($dsList)): ?>
                     <?php foreach ($dsList as $ds): ?>
                         <tr class="clickable-row" data-href="<?= site_url('ds/detail/' . $ds['id_ds']) ?>">
-                            <td><?= esc($ds['coderessource']) ?></td>
-                            <td><?= esc(strtoupper($ds['enseignant_nom']) . ' ' . ucfirst($ds['enseignant_prenom'])) ?></td>
+                            <td class="cell-long" title="<?= esc($ds['coderessource'], 'attr') ?>"><?= esc($ds['coderessource']) ?></td>
+                            <td class="cell-long" title="<?= esc(strtoupper($ds['enseignant_nom']) . ' ' . ucfirst($ds['enseignant_prenom']), 'attr') ?>"><?= esc(strtoupper($ds['enseignant_nom']) . ' ' . ucfirst($ds['enseignant_prenom'])) ?></td>
                             <td><?= esc(date('d/m/Y', strtotime($ds['date_ds']))) ?></td>
                             <td><?= esc($ds['duree_formatee']) ?></td>
                             <td><?= esc(ucfirst(strtolower($ds['type_exam']))) ?></td>
@@ -114,7 +114,7 @@ MySGRDS | DS
 
         <!-- Pagination -->
         <div class="pagination-container">
-            <?= $pager->links('default', 'default_full') ?>
+            <?= $pager->links('default', 'sgrds_full') ?>
         </div>
     </div>
 
