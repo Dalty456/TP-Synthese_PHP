@@ -96,13 +96,13 @@ MySGRDS | Rattrapage
                 <?php if (!empty($rattrapagesList)): ?>
                     <?php foreach ($rattrapagesList as $rattrapage): ?>
                         <tr class="clickable-row" data-href="<?= site_url('rattrapage/detail/' . $rattrapage['id_rattrapage']) ?>">
-                            <td><?= esc($rattrapage['coderessource']) ?></td>
-                            <td><?= esc(strtoupper($rattrapage['enseignant_nom']) . ' ' . ucfirst($rattrapage['enseignant_prenom'])) ?></td>
+                            <td class="cell-long" title="<?= esc($rattrapage['coderessource'], 'attr') ?>"><?= esc($rattrapage['coderessource']) ?></td>
+                            <td class="cell-long" title="<?= esc(strtoupper($rattrapage['enseignant_nom']) . ' ' . ucfirst($rattrapage['enseignant_prenom']), 'attr') ?>"><?= esc(strtoupper($rattrapage['enseignant_nom']) . ' ' . ucfirst($rattrapage['enseignant_prenom'])) ?></td>
                             <td><?= esc(date('d/m/Y', strtotime($rattrapage['date_ds']))) ?></td>
                             <td><?= esc(date('d/m/Y', strtotime($rattrapage['date_rattrapage']))) ?></td>
                             <td><?= esc(substr($rattrapage['heure_debut'], 0, 5)) ?></td>
                             <td><?= esc($rattrapage['duree_formatee']) ?></td>
-                            <td><?= esc($rattrapage['salle']) ?></td>
+                            <td class="cell-long" title="<?= esc($rattrapage['salle'], 'attr') ?>"><?= esc($rattrapage['salle']) ?></td>
                             <td><?= esc(ucfirst(strtolower($rattrapage['type_exam']))) ?></td>
                             <td><?= etat_badge($rattrapage['etat'], $etats) ?></td>
                         </tr>

@@ -271,5 +271,13 @@
     }
 }
 .ds-table tbody tr.clickable-row {
-    cursor: pointer;
+    cursor: pointer;
+}
+
+/* Texte long : une ligne tronquée par « … », le texte complet est dans l'infobulle (title) */
+.ds-table td.cell-long {
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
