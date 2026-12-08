@@ -9,11 +9,51 @@ class StudentsModel extends Model
 {
     protected $table = 'etudiant';
     protected $primaryKey = 'code';
-    protected $allowedFields = ['nom', 'prenom', 'email', 'classe', 'id_semestre'];
+    protected $allowedFields = ['code', 'nom', 'prenom', 'email', 'classe', 'id_semestre'];
+    protected $useAutoIncrement = false;
 
     protected $returnType = 'array';
     protected $useSoftDeletes = false;
     protected $useTimestamps = false;
+
+    /**
+     * Liste paginée des étudiants pour la gestion par le DE
+     * (recherche sur le code, le nom, le prénom et l'email, filtre par semestre).
+     */
+    public function getPaginatedList(int $perPage, string $keyword = '', string $semesterCode = ''): array
+    {
+        $this->select('etudiant.code, etudiant.nom, etudiant.prenom, etudiant.email, etudiant.classe, s.code AS semestre')
+             ->join('semestre s', 's.id_semestre = etudiant.id_semestre');
+
+        if ($keyword !== '') {
+            $this->groupStart()
+                    ->like('etudiant.code', $keyword, 'both', null, true)
+                    ->orLike('etudiant.nom', $keyword, 'both', null, true)
+                    ->orLike('etudiant.prenom', $keyword, 'both', null, true)
+                    ->orLike('etudiant.email', $keyword, 'both', null, true)
+                ->groupEnd();
+        }
+
+        if ($semesterCode !== '') {
+            $this->where('s.code', $semesterCode);
+        }
+
+        return $this->orderBy('s.code', 'ASC')
+                    ->orderBy('etudiant.nom', 'ASC')
+                    ->orderBy('etudiant.prenom', 'ASC')
+                    ->paginate($perPage, 'default');
+    }
+
+    /**
+     * L'étudiant a-t-il des absences enregistrées ?
+     *
+     * La suppression d'un étudiant supprime en cascade ses absences et ses
+     * convocations : elle fausserait l'historique des DS.
+     */
+    public function hasAbsences(string $code): bool
+    {
+        return $this->db->table('absence')->where('code', $code)->countAllResults() > 0;
+    }
 
     /**
      * Récupère tous les étudiants d'un semestre (formulaire d'ajout de DS et AJAX).

@@ -33,6 +33,9 @@ $photo = $session->get('photo');
                 <?php $segment1 = uri_string() === '' ? '' : explode('/', uri_string())[0]; ?>
                 <a class="btn btn-custom me-2 <?= ($segment1 == 'rattrapage') ? 'active' : '' ?>" href="<?= site_url('rattrapage') ?>">Rattrapage</a>
                 <a class="btn btn-custom me-2 <?= ($segment1 == 'ds') ? 'active' : '' ?>" href="<?= site_url('ds') ?>">DS</a>
+                <?php if ($role === 'DE'): ?>
+                    <a class="btn btn-custom me-2 <?= ($segment1 == 'gestion') ? 'active' : '' ?>" href="<?= site_url('gestion/enseignants') ?>">Gestion</a>
+                <?php endif; ?>
             </div>
             <div class="navbar-title">
                 <?= $this->renderSection('navbarTitle') ?>

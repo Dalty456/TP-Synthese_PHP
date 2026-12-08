@@ -6,8 +6,7 @@ use App\Models\RessourceModel;
 use App\Models\TeachersModel;
 
 /**
- * Profil de l'utilisateur connecté, création des comptes enseignants (DE)
- * et choix des ressources enseignées (ENS).
+ * Profil de l'utilisateur connecté et choix des ressources enseignées (ENS).
  * Connexion et rôles sont contrôlés par les filtres des routes.
  */
 class Profil extends BaseController
@@ -118,65 +117,6 @@ class Profil extends BaseController
 
         return redirect()->to(site_url('profil'))
                          ->with('message', 'Votre mot de passe a été modifié avec succès.');
-    }
-
-    /**
-     * Affiche le formulaire de création d'enseignant (DE)
-     */
-    public function create_teacher()
-    {
-        return view('profil/creer_enseignant');
-    }
-
-    /**
-     * Traite la création de l'enseignant (DE).
-     *
-     * Le compte reçoit un mot de passe aléatoire que personne ne connaît :
-     * l'enseignant choisit le sien grâce au lien envoyé par mail.
-     */
-    public function store_teacher()
-    {
-        $rules = [
-            'nom'      => 'required|min_length[2]|max_length[50]',
-            'prenom'   => 'required|min_length[2]|max_length[50]',
-            'email'    => 'required|valid_email|max_length[100]|is_unique[enseignant.email]',
-            'username' => 'required|alpha_numeric|min_length[3]|max_length[10]|is_unique[enseignant.code]',
-        ];
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput();
-        }
-
-        $code = (string) $this->request->getPost('username');
-        $temporaryPassword = bin2hex(random_bytes(6));
-
-        $this->teacherModel->insert([
-            'code'     => $code,
-            'nom'      => $this->request->getPost('nom'),
-            'prenom'   => $this->request->getPost('prenom'),
-            'email'    => $this->request->getPost('email'),
-            'fonction' => 'ENS',
-            'password' => password_hash($temporaryPassword, PASSWORD_DEFAULT),
-        ]);
-
-        $user  = $this->teacherModel->find($code);
-        $token = $this->teacherModel->createResetToken($code, 72);
-
-        $sent = service('notifier')->send($user['email'], 'Votre compte MySGRDS', 'compte_cree', [
-            'user' => $user,
-            'lien' => site_url('reinitialiser/' . $token),
-        ]);
-
-        if ($sent) {
-            $message = 'Enseignant créé. Un mail lui a été envoyé pour choisir son mot de passe.';
-        } else {
-            // Solution de repli si le mail n'est pas parti : mot de passe
-            // provisoire affiché une seule fois au directeur des études.
-            $message = 'Enseignant créé, mais le mail n\'a pas pu être envoyé. '
-                . 'Mot de passe provisoire à lui transmettre : ' . $temporaryPassword;
-        }
-
-        return redirect()->to(site_url('profil'))->with('message', $message);
     }
 
     /**
