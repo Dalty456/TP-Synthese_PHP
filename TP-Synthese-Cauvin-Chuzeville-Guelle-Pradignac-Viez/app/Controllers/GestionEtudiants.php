@@ -59,16 +59,10 @@ class GestionEtudiants extends BaseController
      */
     public function save()
     {
-        $rules = $this->rules() + [
-            'code' => 'required|alpha_numeric|min_length[3]|max_length[10]|is_unique[etudiant.code]',
-        ];
-        $rules['email'] .= '|is_unique[etudiant.email]';
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput();
+        // Validation faite par StudentsModel::$validationRules
+        if ($this->studentModel->insert($this->postedData() + ['code' => $this->request->getPost('code')]) === false) {
+            return $this->retourFormulaire();
         }
-
-        $this->studentModel->insert(['code' => $this->request->getPost('code')] + $this->postedData());
 
         return $this->retourListe('success', 'Étudiant ajouté.');
     }
@@ -78,9 +72,7 @@ class GestionEtudiants extends BaseController
      */
     public function modifier(string $code)
     {
-        $student = $this->studentModel->select('etudiant.*, s.code AS semestre')
-            ->join('semestre s', 's.id_semestre = etudiant.id_semestre')
-            ->find($code);
+        $student = $this->studentModel->findWithSemester($code);
 
         if (! $student) {
             return $this->retourListe('error', 'Étudiant non trouvé.');
@@ -101,14 +93,9 @@ class GestionEtudiants extends BaseController
             return $this->retourListe('error', 'Étudiant non trouvé.');
         }
 
-        $rules = $this->rules();
-        $rules['email'] .= "|is_unique[etudiant.email,code,{$code}]";
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput();
+        if ($this->studentModel->update($code, $this->postedData() + ['code_actuel' => $code]) === false) {
+            return $this->retourFormulaire();
         }
-
-        $this->studentModel->update($code, $this->postedData());
 
         return $this->retourListe('success', 'Étudiant modifié.');
     }
@@ -133,20 +120,6 @@ class GestionEtudiants extends BaseController
     }
 
     /**
-     * Règles de validation communes à la création et à la modification
-     */
-    private function rules(): array
-    {
-        return [
-            'nom'      => 'required|min_length[2]|max_length[50]',
-            'prenom'   => 'required|min_length[2]|max_length[50]',
-            'email'    => 'required|valid_email|max_length[100]',
-            'classe'   => 'permit_empty|alpha_numeric|max_length[5]',
-            'semestre' => 'required|in_list[' . implode(',', $this->semesterModel->getAllSemesterCodes()) . ']',
-        ];
-    }
-
-    /**
      * Champs de l'étudiant issus du formulaire validé
      */
     private function postedData(): array
@@ -158,6 +131,14 @@ class GestionEtudiants extends BaseController
             'classe'      => $this->request->getPost('classe') ?: null,
             'id_semestre' => $this->semesterModel->getIdByCode((string) $this->request->getPost('semestre')),
         ];
+    }
+
+    /**
+     * Retour au formulaire avec la saisie et les erreurs de validation du modèle
+     */
+    private function retourFormulaire()
+    {
+        return redirect()->back()->withInput()->with('errors', $this->studentModel->errors());
     }
 
     private function retourListe(string $type, string $message)

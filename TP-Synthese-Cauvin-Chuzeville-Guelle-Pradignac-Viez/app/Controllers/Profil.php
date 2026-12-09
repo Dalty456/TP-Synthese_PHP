@@ -53,9 +53,10 @@ class Profil extends BaseController
         }
 
         $updateData = [
-            'nom'    => $this->request->getPost('nom'),
-            'prenom' => $this->request->getPost('prenom'),
-            'email'  => $this->request->getPost('email'),
+            'code_actuel' => $code,
+            'nom'         => $this->request->getPost('nom'),
+            'prenom'      => $this->request->getPost('prenom'),
+            'email'       => $this->request->getPost('email'),
         ];
 
         if ($hasPhoto) {
@@ -80,12 +81,12 @@ class Profil extends BaseController
         return redirect()->to(site_url('profil'))->with('message', 'Votre profil a été mis à jour avec succès.');
     }
 
-    public function change_password()
+    public function changePassword()
     {
         return view('profil/modifier_mdp');
     }
 
-    public function save_password()
+    public function savePassword()
     {
         $rules = [
             'current_password' => 'required',

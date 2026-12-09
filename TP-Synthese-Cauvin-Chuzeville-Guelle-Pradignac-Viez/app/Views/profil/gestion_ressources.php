@@ -12,7 +12,7 @@
 
 <h2>Gérer vos ressources associées</h2>
 
-<?= form_open('profil/update-ressources', ['id' => 'resources-form', 'data-teacher-resources' => json_encode($teacherResources)]) ?>
+<?= form_open('profil/mettre-a-jour-ressources', ['id' => 'resources-form', 'data-teacher-resources' => json_encode($teacherResources)]) ?>
     <div class="form-group">
         <label for="semester-select">Sélectionnez un semestre</label>
         <?= form_dropdown('semester', $semesters, old('semester') ?? '', ['id' => 'semester-select', 'class' => 'form-select']) ?>

@@ -55,22 +55,15 @@ class GestionRessources extends BaseController
      */
     public function save()
     {
-        $rules = $this->rules() + [
-            'code' => 'required|regex_match[/^R[1-6]\.[0-9]{2}$/]|is_unique[ressource.coderessource]',
-        ];
-
-        $messages = [
-            'code' => ['regex_match' => 'Le code doit suivre le format R1.01 (R, semestre de 1 à 6, point, deux chiffres).'],
-        ];
-
-        if (! $this->validate($rules, $messages)) {
-            return redirect()->back()->withInput();
-        }
-
-        $this->resourceModel->insert([
+        // Validation faite par RessourceModel::$validationRules
+        $created = $this->resourceModel->insert([
             'coderessource' => $this->request->getPost('code'),
             'nomressource'  => $this->request->getPost('nom'),
         ]);
+
+        if ($created === false) {
+            return $this->retourFormulaire();
+        }
 
         return $this->retourListe('success', 'Ressource ajoutée.');
     }
@@ -98,11 +91,9 @@ class GestionRessources extends BaseController
             return $this->retourListe('error', 'Ressource non trouvée.');
         }
 
-        if (! $this->validate($this->rules())) {
-            return redirect()->back()->withInput();
+        if ($this->resourceModel->update($code, ['nomressource' => $this->request->getPost('nom')]) === false) {
+            return $this->retourFormulaire();
         }
-
-        $this->resourceModel->update($code, ['nomressource' => $this->request->getPost('nom')]);
 
         return $this->retourListe('success', 'Ressource modifiée.');
     }
@@ -125,9 +116,12 @@ class GestionRessources extends BaseController
         return $this->retourListe('success', 'Ressource supprimée.');
     }
 
-    private function rules(): array
+    /**
+     * Retour au formulaire avec la saisie et les erreurs de validation du modèle
+     */
+    private function retourFormulaire()
     {
-        return ['nom' => 'required|min_length[2]|max_length[100]'];
+        return redirect()->back()->withInput()->with('errors', $this->resourceModel->errors());
     }
 
     private function retourListe(string $type, string $message)

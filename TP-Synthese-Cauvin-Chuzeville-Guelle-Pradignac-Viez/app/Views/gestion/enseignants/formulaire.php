@@ -30,10 +30,6 @@ $estSoiMeme = $edition && $enseignant['code'] === session()->get('code');
         <p class="text-muted">L'enseignant recevra un mail pour choisir son mot de passe.</p>
     <?php endif; ?>
 
-    <?php if (validation_errors() !== []): ?>
-        <div class="alert alert-danger"><?= validation_list_errors() ?></div>
-    <?php endif; ?>
-
     <?= form_open($edition ? 'gestion/enseignants/modifier/' . $enseignant['code'] : 'gestion/enseignants/sauvegarder') ?>
         <div class="mb-3">
             <label for="code" class="form-label">Identifiant</label>
