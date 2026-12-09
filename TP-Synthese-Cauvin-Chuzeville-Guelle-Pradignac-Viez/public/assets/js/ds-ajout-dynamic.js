@@ -2,7 +2,7 @@ document.getElementById('semester').addEventListener('change', function () {
     const semester = this.value;
     const baseUrl = document.body.getAttribute('data-base-url') || '';
 
-    fetch(baseUrl + 'ds/getResourcesBySemester?semester=' + encodeURIComponent(semester))
+    fetch(baseUrl + 'ds/ressources-par-semestre?semester=' + encodeURIComponent(semester))
         .then(response => response.json())
         .then(data => {
             const resourceSelect = document.getElementById('resource');
@@ -33,7 +33,7 @@ document.getElementById('semester').addEventListener('change', function () {
         });
 
     const keyword = document.getElementById('student-search').value;
-    fetch(baseUrl + 'ds/getStudentsBySemester?semester=' + encodeURIComponent(semester) + '&keyword=' + encodeURIComponent(keyword))
+    fetch(baseUrl + 'ds/etudiants-par-semestre?semester=' + encodeURIComponent(semester) + '&keyword=' + encodeURIComponent(keyword))
         .then(response => response.json())
         .then(data => {
             const tbody = document.getElementById('students-tbody');
@@ -85,7 +85,7 @@ document.getElementById('resource').addEventListener('change', function () {
         return;
     }
 
-    fetch(baseUrl + 'ds/getTeachersByResource?resource=' + encodeURIComponent(resource))
+    fetch(baseUrl + 'ds/enseignants-par-ressource?resource=' + encodeURIComponent(resource))
         .then(response => response.json())
         .then(data => {
             const teacherSelect = document.getElementById('teacher');
