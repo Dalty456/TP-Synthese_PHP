@@ -66,6 +66,21 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | Gestion des **enseignants, ressources et étudiants** par le DE (page 12) | Menu « Gestion » (rôle `role:DE`) : liste paginée avec recherche, création, modification, suppression ; ressources enseignées cochées dans le formulaire enseignant ; filtre par semestre sur ressources et étudiants. Contrôleurs `GestionEnseignants`, `GestionRessources`, `GestionEtudiants`, vues `app/Views/gestion/` |
 | Redirection vers le login sur toutes les pages (page 12) | `AuthFilter`, avec retour sur la page demandée après connexion |
 
+## Conformité au cours (audit de reprise)
+
+| Problème | Correction | Fichiers |
+| --- | --- | --- |
+| Règles de validation recopiées dans les contrôleurs `Gestion*` (TP6/TP8 : le modèle porte les règles liées aux données) | `$validationRules` dans `StudentsModel`, `RessourceModel`, `TeachersModel` ; les contrôleurs appellent `insert()`/`update()` et affichent `errors()` via le gabarit flash. L'unicité de l'email à la modification passe par un champ non enregistré `code_actuel` (CI4 interdit `{code}` sur la règle du champ `code`) | `app/Models/`, `app/Controllers/Gestion*.php`, `Profil.php` |
+| SQL (`select()->join()`) dans `GestionEtudiants::modifier()` | `StudentsModel::findWithSemester()` | `app/Models/StudentsModel.php` |
+| Aucun test hormis le helper ; exemples SQLite du framework inutilisables ; CI sans PHPUnit | Tests du filtre de rôle et de la validation des modèles (sans base), exemples retirés, `vendor/bin/phpunit` dans la CI | `tests/unit/`, `.github/workflows/ci.yml` |
+| Pas de migration ni de seeder (TP7) | Migration `CreateSgrdsSchema` (SQL PostgreSQL : ENUM et `INHERITS` ne sont pas exprimables par le Forge) et `DonneesInitialesSeeder` qui rejoue `BD/initData.sql`. `BD/BD.sql` reste utilisé par `init.sh` : les deux doivent évoluer ensemble | `app/Database/` |
+| Routes AJAX en camelCase anglais, méthodes `snake_case` | `ds/ressources-par-semestre`, `ds/enseignants-par-ressource`, `ds/etudiants-par-semestre`, `profil/ressources-par-semestre`, `profil/mettre-a-jour-ressources` ; `Profil::changePassword/savePassword` | `Routes.php`, `public/assets/js/`, vues |
+
+Non traité : fins de ligne mélangées (CRLF/LF) — la dernière convention de l'équipe est de
+conserver CRLF sur les fichiers déjà en CRLF ; normaliser demande un accord de l'équipe
+(gros diff, conflits sur les branches ouvertes). Limitation des tentatives de connexion
+(Throttler) et allègement des contrôleurs `DS` / `Rattrapage` (Library métier) restent à faire.
+
 ## Choix à justifier dans le rapport
 
 - **Refus d'un DS ayant un rattrapage prévu** : bloqué, il faut d'abord annuler le

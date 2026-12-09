@@ -2,8 +2,9 @@
 # Initialise la base PostgreSQL décrite dans .env (tables + données de départ)
 # puis lance l'application avec « php spark serve ».
 #
-# Usage : ./init.sh [--charge] [--sans-serveur] [--oui]
+# Usage : ./init.sh [--charge] [--sans-exemples] [--sans-serveur] [--oui]
 #   --charge         ajoute aussi le jeu de données de charge (BD/initCharge.sql)
+#   --sans-exemples  n'insère pas les DS, absences et rattrapages d'exemple (BD/initTest.sql)
 #   --sans-serveur   prépare la base mais ne lance pas le serveur
 #   --oui            ne demande pas confirmation avant de recréer les tables
 #
@@ -16,13 +17,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 ENV_FILE="${ENV_FILE:-.env}"
-CHARGE=0; SERVEUR=1; OUI=0
+CHARGE=0; EXEMPLES=1; SERVEUR=1; OUI=0
 for arg in "$@"; do
     case "$arg" in
         --charge) CHARGE=1 ;;
+        --sans-exemples) EXEMPLES=0 ;;
         --sans-serveur) SERVEUR=0 ;;
         --oui) OUI=1 ;;
-        -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Option inconnue : $arg (voir --help)" >&2; exit 1 ;;
     esac
 done
@@ -82,6 +84,10 @@ echo "Création des tables (BD/BD.sql)..."
 "${PSQL[@]}" -f BD/BD.sql
 echo "Insertion des données de départ (BD/initData.sql)..."
 "${PSQL[@]}" -f BD/initData.sql
+if [ "$EXEMPLES" -eq 1 ]; then
+    echo "Insertion des DS, absences et rattrapages d'exemple (BD/initTest.sql)..."
+    "${PSQL[@]}" -f BD/initTest.sql
+fi
 if [ "$CHARGE" -eq 1 ]; then
     echo "Insertion du jeu de données de charge (BD/initCharge.sql)..."
     "${PSQL[@]}" -f BD/initCharge.sql

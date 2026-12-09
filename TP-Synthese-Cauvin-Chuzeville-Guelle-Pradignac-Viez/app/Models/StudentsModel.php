@@ -17,6 +17,30 @@ class StudentsModel extends Model
     protected $useTimestamps = false;
 
     /**
+     * Règles de validation (appliquées par insert() et update()).
+     * À la modification, les données contiennent « code_actuel » (champ non
+     * enregistré) : l'unicité de l'email ignore alors l'étudiant lui-même.
+     */
+    protected $validationRules = [
+        'code'        => ['label' => 'Code', 'rules' => 'required|alpha_numeric|min_length[3]|max_length[10]|is_unique[etudiant.code]'],
+        'nom'         => ['label' => 'Nom', 'rules' => 'required|min_length[2]|max_length[50]'],
+        'prenom'      => ['label' => 'Prénom', 'rules' => 'required|min_length[2]|max_length[50]'],
+        'email'       => ['label' => 'Email', 'rules' => 'required|valid_email|max_length[100]|is_unique[etudiant.email,code,{code_actuel}]'],
+        'classe'      => ['label' => 'Classe', 'rules' => 'permit_empty|alpha_numeric|max_length[5]'],
+        'id_semestre' => ['label' => 'Semestre', 'rules' => 'required|is_not_unique[semestre.id_semestre]'],
+    ];
+
+    /**
+     * Un étudiant avec le code de son semestre (formulaire de modification).
+     */
+    public function findWithSemester(string $code): ?array
+    {
+        return $this->select('etudiant.*, s.code AS semestre')
+                    ->join('semestre s', 's.id_semestre = etudiant.id_semestre')
+                    ->find($code);
+    }
+
+    /**
      * Liste paginée des étudiants pour la gestion par le DE
      * (recherche sur le code, le nom, le prénom et l'email, filtre par semestre).
      */
