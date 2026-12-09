@@ -21,14 +21,14 @@ class TeachersModel extends Model
 
     /**
      * Règles de validation (appliquées par insert() et update() sur les seuls
-     * champs fournis). Les données doivent contenir « code » pour que l'unicité
-     * de l'email ignore l'enseignant lui-même.
+     * champs fournis). À la modification, les données contiennent « code_actuel »
+     * (champ non enregistré) : l'unicité de l'email ignore alors l'enseignant lui-même.
      */
     protected $validationRules = [
-        'code'     => ['label' => 'Identifiant', 'rules' => 'required|alpha_numeric|min_length[3]|max_length[10]|is_unique[enseignant.code,code,{code}]'],
+        'code'     => ['label' => 'Identifiant', 'rules' => 'required|alpha_numeric|min_length[3]|max_length[10]|is_unique[enseignant.code]'],
         'nom'      => ['label' => 'Nom', 'rules' => 'required|min_length[2]|max_length[50]'],
         'prenom'   => ['label' => 'Prénom', 'rules' => 'required|min_length[2]|max_length[50]'],
-        'email'    => ['label' => 'Email', 'rules' => 'required|valid_email|max_length[100]|is_unique[enseignant.email,code,{code}]'],
+        'email'    => ['label' => 'Email', 'rules' => 'required|valid_email|max_length[100]|is_unique[enseignant.email,code,{code_actuel}]'],
         'fonction' => ['label' => 'Fonction', 'rules' => 'required|in_list[ENS,DE]'],
     ];
 
@@ -249,7 +249,7 @@ class TeachersModel extends Model
     {
         $this->db->transStart();
 
-        if ($this->update($code, $data + ['code' => $code]) === false) {
+        if ($this->update($code, $data + ['code_actuel' => $code]) === false) {
             $this->db->transRollback();
 
             return false;
