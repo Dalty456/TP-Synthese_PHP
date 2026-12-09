@@ -243,24 +243,6 @@ class StudentsModel extends Model
     }
 
     /**
-     * Récupère des étudiants à partir d'une liste de codes
-     *
-     * @param list<string> $codes
-     */
-    public function getByCodes(array $codes): array
-    {
-        if ($codes === []) {
-            return [];
-        }
-
-        return $this->select('code as id, nom, prenom, classe, email')
-                    ->whereIn('code', $codes)
-                    ->orderBy('nom', 'ASC')
-                    ->orderBy('prenom', 'ASC')
-                    ->findAll();
-    }
-
-    /**
      * Prépare la sélection des absents d'un DS
      */
     private function selectAbsents(int $idDs): void

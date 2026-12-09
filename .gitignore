@@ -56,3 +56,6 @@ CLAUDE.md
 **/-b
 *.cookies
 cookies.txt
+
+# PHP-CS-Fixer
+.php-cs-fixer.cache
