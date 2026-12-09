@@ -7,8 +7,10 @@ parameters:
     excludePaths:
         - app/ThirdParty
         - app/Views            # vues = templates, non analysables
+    dynamicConstantNames:
+        - ENVIRONMENT      # fixée par le .env à l'exécution
     bootstrapFiles:
-        - app/Config/Constants.php
+        - phpstan-bootstrap.php
     ignoreErrors:
         # Points d'entrée appelés par le framework (routes, filtres, config, migrations) :
         # le détecteur de code mort ne peut pas les voir utilisés dans le code.
@@ -20,10 +22,12 @@ parameters:
                 - app/Config/*
                 - app/Database/*
         -
-            identifier: shipmonk.deadProperty.neverRead
+            # Signature imposée par FilterInterface (RequestInterface) : is(), isAJAX()...
+            identifier: method.notFound
             paths:
-                - app/Config/*
+                - app/Filters/*
         -
-            identifier: shipmonk.deadConstant
+            # Fichiers de configuration du framework
+            identifier: booleanAnd.leftAlwaysTrue
             paths:
                 - app/Config/*
