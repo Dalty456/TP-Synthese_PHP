@@ -22,10 +22,6 @@ $edition = $ressource !== null;
 <div class="gestion-formulaire">
     <h1 class="h4 mb-3"><?= $edition ? 'Modifier ' . esc($ressource['coderessource']) : 'Ajouter une ressource' ?></h1>
 
-    <?php if (validation_errors() !== []): ?>
-        <div class="alert alert-danger"><?= validation_list_errors() ?></div>
-    <?php endif; ?>
-
     <?= form_open($edition ? 'gestion/ressources/modifier/' . $ressource['coderessource'] : 'gestion/ressources/sauvegarder') ?>
         <div class="mb-3">
             <label for="code" class="form-label">Code</label>

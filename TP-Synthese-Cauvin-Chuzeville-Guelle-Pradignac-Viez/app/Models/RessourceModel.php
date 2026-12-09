@@ -16,6 +16,21 @@ class RessourceModel extends Model
     protected $useTimestamps = false;
 
     /**
+     * Règles de validation (appliquées par insert() et update()).
+     * Le code (« R1.01 ») n'est contrôlé qu'à la création : il n'est pas modifiable.
+     */
+    protected $validationRules = [
+        'coderessource' => ['label' => 'Code', 'rules' => 'required|regex_match[/^R[1-6]\.[0-9]{2}$/]|is_unique[ressource.coderessource]'],
+        'nomressource'  => ['label' => 'Nom', 'rules' => 'required|min_length[2]|max_length[100]'],
+    ];
+
+    protected $validationMessages = [
+        'coderessource' => [
+            'regex_match' => 'Le code doit suivre le format R1.01 (R, semestre de 1 à 6, point, deux chiffres).',
+        ],
+    ];
+
+    /**
      * Liste paginée des ressources pour la gestion par le DE
      * (recherche sur le code et le nom, filtre par semestre).
      */
