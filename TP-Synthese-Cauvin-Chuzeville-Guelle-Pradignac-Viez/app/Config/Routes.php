@@ -31,8 +31,8 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('profil', 'Profil::index');
     $routes->get('profil/modifier', 'Profil::edit');
     $routes->post('profil/mettre-a-jour', 'Profil::update');
-    $routes->get('profil/modifier-mot-de-passe', 'Profil::change_password');
-    $routes->post('profil/sauvegarder', 'Profil::save_password');
+    $routes->get('profil/modifier-mot-de-passe', 'Profil::changePassword');
+    $routes->post('profil/sauvegarder', 'Profil::savePassword');
 
     // Consultation des DS et des rattrapages
     $routes->get('ds', 'DS::index');
@@ -55,16 +55,16 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
         $routes->post('ds/sauvegarder', 'DS::save');
         $routes->get('ds/modifier/(:num)', 'DS::modifier/$1');
         $routes->post('ds/modifier/(:num)', 'DS::update/$1');
-        $routes->get('ds/getResourcesBySemester', 'DS::getResourcesBySemester');
-        $routes->get('ds/getTeachersByResource', 'DS::getTeachersByResource');
-        $routes->get('ds/getStudentsBySemester', 'DS::getStudentsBySemester');
+        $routes->get('ds/ressources-par-semestre', 'DS::getResourcesBySemester');
+        $routes->get('ds/enseignants-par-ressource', 'DS::getTeachersByResource');
+        $routes->get('ds/etudiants-par-semestre', 'DS::getStudentsBySemester');
     });
 
     // Enseignant : ressources enseignées et organisation des rattrapages
     $routes->group('', ['filter' => 'role:ENS'], static function (RouteCollection $routes) {
         $routes->get('profil/gestion-ressources', 'Profil::gestionRessources');
-        $routes->post('profil/update-ressources', 'Profil::updateRessources');
-        $routes->get('profil/getResourcesBySemester', 'Profil::getResourcesBySemester');
+        $routes->post('profil/mettre-a-jour-ressources', 'Profil::updateRessources');
+        $routes->get('profil/ressources-par-semestre', 'Profil::getResourcesBySemester');
 
         $routes->post('ds/refuser/(:num)', 'DS::refuserRattrapage/$1');
 
