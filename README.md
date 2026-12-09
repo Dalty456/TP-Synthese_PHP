@@ -26,8 +26,8 @@ composer install
 cp .env.example .env        # puis renseigner vos valeurs (BDD, mail)
 ```
 
-Raccourci : `./init.sh` lit les accès du `.env`, (re)crée les tables, insère les données de départ
-puis lance `php spark serve`. Options : `--charge` (jeu de données de charge `BD/initCharge.sql`),
+Raccourci : `./init.sh` lit les accès du `.env`, (re)crée les tables, insère les données de départ,
+les DS, absences et rattrapages d'exemple (`BD/initTest.sql`) puis lance `php spark serve`. Options : `--sans-exemples` (sans ces exemples), `--charge` (jeu de données de charge `BD/initCharge.sql`),
 `--sans-serveur`, `--oui` (pas de confirmation). Il supprime les tables de l'application déjà présentes
 dans le schéma visé : sur une base partagée, renseigner `database.default.schema` (voir plus bas).
 
@@ -38,7 +38,7 @@ psql -d <nom_base> -f BD/BD.sql
 psql -d <nom_base> -f BD/initData.sql
 ```
 
-Jeu d'essai facultatif (DS, absences et rattrapages d'exemple) : `BD/initTest.sql`.
+Jeu d'essai facultatif (DS, absences et rattrapages d'exemple, chargé par défaut par `init.sh`) : `BD/initTest.sql`.
 
 Base déjà installée avec l'ancienne version : ne pas rejouer `BD.sql` (il
 supprime les tables), exécuter une seule fois `psql -d <nom_base> -f BD/maj_v2.sql`.
