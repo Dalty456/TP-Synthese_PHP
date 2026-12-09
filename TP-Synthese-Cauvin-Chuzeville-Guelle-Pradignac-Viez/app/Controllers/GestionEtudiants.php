@@ -93,7 +93,7 @@ class GestionEtudiants extends BaseController
             return $this->retourListe('error', 'Étudiant non trouvé.');
         }
 
-        if ($this->studentModel->update($code, $this->postedData() + ['code' => $code]) === false) {
+        if ($this->studentModel->update($code, $this->postedData() + ['code_actuel' => $code]) === false) {
             return $this->retourFormulaire();
         }
 
