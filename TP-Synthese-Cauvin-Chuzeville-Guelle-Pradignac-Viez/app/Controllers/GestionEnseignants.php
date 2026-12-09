@@ -51,15 +51,6 @@ class GestionEnseignants extends BaseController
     public function save()
     {
         // L'identifiant est facultatif : généré par le modèle s'il est vide
-        $rules = $this->rules() + [
-            'code' => 'permit_empty|alpha_numeric|min_length[3]|max_length[10]|is_unique[enseignant.code]',
-        ];
-        $rules['email'] .= '|is_unique[enseignant.email]';
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput();
-        }
-
         $code = trim((string) $this->request->getPost('code'))
             ?: $this->teacherModel->generateCode((string) $this->request->getPost('nom'), (string) $this->request->getPost('prenom'));
         $temporaryPassword = bin2hex(random_bytes(6));
@@ -73,7 +64,7 @@ class GestionEnseignants extends BaseController
         );
 
         if (! $created) {
-            return redirect()->back()->withInput()->with('error', 'Erreur lors de la création de l\'enseignant.');
+            return $this->retourFormulaire('Erreur lors de la création de l\'enseignant.');
         }
 
         $user  = $this->teacherModel->find($code);
@@ -124,13 +115,6 @@ class GestionEnseignants extends BaseController
             return $this->introuvable();
         }
 
-        $rules = $this->rules();
-        $rules['email'] .= "|is_unique[enseignant.email,code,{$code}]";
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput();
-        }
-
         $data = $this->postedData();
 
         // Le DE ne peut pas se retirer lui-même ses droits
@@ -139,7 +123,7 @@ class GestionEnseignants extends BaseController
         }
 
         if (! $this->teacherModel->updateWithResources($code, $data, $this->postedResources())) {
-            return redirect()->back()->withInput()->with('error', 'Erreur lors de la modification de l\'enseignant.');
+            return $this->retourFormulaire('Erreur lors de la modification de l\'enseignant.');
         }
 
         // La barre de navigation lit nom et prénom en session
@@ -171,19 +155,6 @@ class GestionEnseignants extends BaseController
         $this->teacherModel->delete($code);
 
         return $this->retourListe('success', 'Enseignant supprimé.');
-    }
-
-    /**
-     * Règles de validation communes à la création et à la modification
-     */
-    private function rules(): array
-    {
-        return [
-            'nom'      => 'required|min_length[2]|max_length[50]',
-            'prenom'   => 'required|min_length[2]|max_length[50]',
-            'email'    => 'required|valid_email|max_length[100]',
-            'fonction' => 'required|in_list[ENS,DE]',
-        ];
     }
 
     /**
@@ -224,6 +195,18 @@ class GestionEnseignants extends BaseController
             'ressources' => $this->resourceModel->getAllGroupedBySemester(),
             'selection'  => $selection,
         ];
+    }
+
+    /**
+     * Retour au formulaire avec la saisie ; les erreurs de validation du
+     * modèle sont affichées, sinon le message d'erreur générique.
+     */
+    private function retourFormulaire(string $defaut)
+    {
+        $erreurs = $this->teacherModel->errors();
+
+        return redirect()->back()->withInput()
+            ->with($erreurs !== [] ? 'errors' : 'error', $erreurs !== [] ? $erreurs : $defaut);
     }
 
     private function introuvable()

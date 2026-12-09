@@ -20,6 +20,19 @@ class TeachersModel extends Model
     protected $useTimestamps = false;
 
     /**
+     * Règles de validation (appliquées par insert() et update() sur les seuls
+     * champs fournis). Les données doivent contenir « code » pour que l'unicité
+     * de l'email ignore l'enseignant lui-même.
+     */
+    protected $validationRules = [
+        'code'     => ['label' => 'Identifiant', 'rules' => 'required|alpha_numeric|min_length[3]|max_length[10]|is_unique[enseignant.code,code,{code}]'],
+        'nom'      => ['label' => 'Nom', 'rules' => 'required|min_length[2]|max_length[50]'],
+        'prenom'   => ['label' => 'Prénom', 'rules' => 'required|min_length[2]|max_length[50]'],
+        'email'    => ['label' => 'Email', 'rules' => 'required|valid_email|max_length[100]|is_unique[enseignant.email,code,{code}]'],
+        'fonction' => ['label' => 'Fonction', 'rules' => 'required|in_list[ENS,DE]'],
+    ];
+
+    /**
      * Recherche un enseignant par son identifiant universitaire ou son email.
      */
     public function findByLogin(string $login): ?array
@@ -213,7 +226,13 @@ class TeachersModel extends Model
     {
         $this->db->transStart();
 
-        $this->insert($data);
+        // insert() renvoie false si la validation échoue : erreurs dans errors()
+        if ($this->insert($data) === false) {
+            $this->db->transRollback();
+
+            return false;
+        }
+
         $this->setResources($data['code'], $resourceCodes);
 
         $this->db->transComplete();
@@ -230,7 +249,12 @@ class TeachersModel extends Model
     {
         $this->db->transStart();
 
-        $this->update($code, $data);
+        if ($this->update($code, $data + ['code' => $code]) === false) {
+            $this->db->transRollback();
+
+            return false;
+        }
+
         $this->setResources($code, $resourceCodes);
 
         $this->db->transComplete();
