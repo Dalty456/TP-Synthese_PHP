@@ -64,6 +64,7 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | Lien DS → rattrapage (cité page 12 du rapport) | Liste des rattrapages sur la page du DS, lien retour depuis le rattrapage |
 | Mail à la création d'un compte enseignant (page 12) | Fait avec le lien de choix du mot de passe |
 | Gestion des **enseignants, ressources et étudiants** par le DE (page 12) | Menu « Gestion » (rôle `role:DE`) : liste paginée avec recherche, création, modification, suppression ; ressources enseignées cochées dans le formulaire enseignant ; filtre par semestre sur ressources et étudiants. Contrôleurs `GestionEnseignants`, `GestionRessources`, `GestionEtudiants`, vues `app/Views/gestion/` |
+| Listes limitées à ce qui concerne l'enseignant connecté (page 12) | Pour un enseignant, les listes de DS et de rattrapages n'affichent par défaut que ses DS, ses rattrapages et ceux des ressources associées à son compte ; un sélecteur « Me concernant / Tout afficher » permet de tout revoir. Le DE voit toujours tout. `BaseController::listFilters()`, filtre `owner` de `DsModel` et `RattrapageModel` |
 | Redirection vers le login sur toutes les pages (page 12) | `AuthFilter`, avec retour sur la page demandée après connexion |
 
 ## Conformité au cours (audit de reprise)
@@ -103,7 +104,6 @@ conserver CRLF sur les fichiers déjà en CRLF ; normaliser demande un accord de
 ## Non traité (hors périmètre de cette branche)
 
 - Photo des étudiants ; import CSV des étudiants.
-- Listes limitées par défaut aux DS de l'enseignant connecté.
 - Pages `auth/*` et `profil/creer_enseignant` : elles n'utilisent toujours pas le layout commun.
 - Images de substitution chargées depuis des sites externes (`via.placeholder.com`).
 - Tests : seul le helper est couvert ; modèles et filtres restent à tester avec une base de test.
