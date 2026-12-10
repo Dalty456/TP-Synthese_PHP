@@ -53,6 +53,7 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | Ressources de l'enseignant : enregistrer un semestre effaçait celles des autres semestres | Seules les ressources du semestre affiché sont remplacées | `app/Controllers/Profil.php` |
 | `UNIQUE(email)` non hérité par `enseignant` et `etudiant` (`INHERITS`) | Contraintes ajoutées sur les tables filles | `BD/BD.sql`, `BD/maj_v2.sql` |
 | Installation dans une base partagée impossible : les tables `enseignant`/`etudiant` d'un autre projet étaient lues à la place de celles de l'application (« la colonne code n'existe pas »), et `BD.sql` les aurait supprimées | Schéma PostgreSQL configurable (`database.default.schema`), installation dans un schéma dédié documentée | `app/Config/Database.php`, `.env.example`, `env`, `README.md` |
+| Modifier un étudiant provoquait une erreur 500 : le champ `code_actuel`, utilisé comme `{placeholder}` dans la règle d'unicité de l'email, n'avait pas de règles (exigé par CI4) | Règles déclarées pour `code_actuel` | `app/Models/StudentsModel.php` |
 | Filtres de date non contrôlés (erreur SQL sur une date invalide) | Dates et état vérifiés avant la requête | `app/Controllers/BaseController.php` |
 
 ## Fonctionnalités demandées par le sujet et absentes
@@ -65,6 +66,7 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | Mail à la création d'un compte enseignant (page 12) | Fait avec le lien de choix du mot de passe |
 | Gestion des **enseignants, ressources et étudiants** par le DE (page 12) | Menu « Gestion » (rôle `role:DE`) : liste paginée avec recherche, création, modification, suppression ; ressources enseignées cochées dans le formulaire enseignant ; filtre par semestre sur ressources et étudiants. Contrôleurs `GestionEnseignants`, `GestionRessources`, `GestionEtudiants`, vues `app/Views/gestion/` |
 | Listes limitées à ce qui concerne l'enseignant connecté (page 12) | Pour un enseignant, les listes de DS et de rattrapages n'affichent par défaut que ses DS, ses rattrapages et ceux des ressources associées à son compte ; un sélecteur « Me concernant / Tout afficher » permet de tout revoir. Le DE voit toujours tout. `BaseController::listFilters()`, filtre `owner` de `DsModel` et `RattrapageModel` |
+| Photo des étudiants (page 12) | Envoi, remplacement et suppression de la photo dans le formulaire de gestion des étudiants, vignette dans la liste. Les fichiers sont rangés hors de `public/` (`writable/uploads/etudiants`) et servis par la route `etudiants/photo/(:alphanum)` du groupe `auth` : une photo d'étudiant est une donnée personnelle, elle n'est pas accessible sans connexion. Colonne `etudiant.photo` (`BD/BD.sql`, `BD/maj_v2.sql`, migration `AddPhotoToEtudiant`), `App\Libraries\StudentPhotoStorage` (service `studentPhotos`), contrôleur `PhotoEtudiant`, helper `photo_etudiant_url()` |
 | Redirection vers le login sur toutes les pages (page 12) | `AuthFilter`, avec retour sur la page demandée après connexion |
 
 ## Conformité au cours (audit de reprise)
@@ -103,13 +105,15 @@ conserver CRLF sur les fichiers déjà en CRLF ; normaliser demande un accord de
 
 ## Non traité (hors périmètre de cette branche)
 
-- Photo des étudiants ; import CSV des étudiants.
+- Import CSV des étudiants ; photo affichée ailleurs que dans la gestion (listes d'absents des DS et des rattrapages).
+- Même erreur 500 sur le champ `code_actuel` à la modification d'un enseignant (`TeachersModel`, gestion des enseignants) : constatée, non corrigée ici.
+- La photo de profil des enseignants reste rangée dans `public/assets/images/profil` avec son propre code d'envoi (`Profil::update`) : à aligner sur `StudentPhotoStorage`.
 - Tests : helper, filtre de rôle et validation des modèles sont couverts ; les requêtes des modèles restent à tester avec une base de test.
 
 ## À faire côté équipe
 
 1. **Révoquer le mot de passe d'application Gmail et changer le mot de passe de la
    base** : ils restent lisibles dans l'historique git.
-2. Exécuter `BD/maj_v2.sql` sur la base existante (ou réinstaller avec `BD/BD.sql`).
+2. Exécuter `BD/maj_v2.sql` sur la base existante (ou réinstaller avec `BD/BD.sql`) ; à rejouer pour la colonne `etudiant.photo`.
 3. Tester à la main les parcours DE et enseignant : les requêtes SQL de cette
    branche n'ont pas pu être exécutées (pas de PostgreSQL disponible sur le poste).
