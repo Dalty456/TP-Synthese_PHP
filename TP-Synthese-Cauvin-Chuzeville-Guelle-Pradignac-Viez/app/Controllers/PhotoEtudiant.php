@@ -23,7 +23,7 @@ class PhotoEtudiant extends BaseController
         }
 
         return $this->response
-            ->setContentType(mime_content_type($path) ?: 'application/octet-stream')
+            ->setContentType(mime_content_type($path) ?: 'application/octet-stream', '')
             ->setHeader('X-Content-Type-Options', 'nosniff')
             ->setBody(file_get_contents($path));
     }
