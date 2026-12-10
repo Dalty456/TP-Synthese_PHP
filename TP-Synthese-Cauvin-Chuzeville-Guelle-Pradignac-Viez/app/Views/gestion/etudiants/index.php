@@ -31,6 +31,7 @@
     <table class="table table-striped align-middle gestion-table">
         <thead>
             <tr>
+                <th class="gestion-photo-colonne">Photo</th>
                 <th>Identifiant</th>
                 <th>Nom</th>
                 <th>Prénom</th>
@@ -42,10 +43,11 @@
         </thead>
         <tbody>
             <?php if (empty($etudiants)): ?>
-                <tr><td colspan="7" class="text-center text-muted">Aucun étudiant trouvé</td></tr>
+                <tr><td colspan="8" class="text-center text-muted">Aucun étudiant trouvé</td></tr>
             <?php endif; ?>
             <?php foreach ($etudiants as $etudiant): ?>
                 <tr>
+                    <td><img src="<?= esc(photo_etudiant_url($etudiant), 'attr') ?>" alt="" class="gestion-photo" loading="lazy"></td>
                     <td><?= esc($etudiant['code']) ?></td>
                     <td><?= esc(strtoupper($etudiant['nom'])) ?></td>
                     <td><?= esc($etudiant['prenom']) ?></td>
