@@ -60,8 +60,10 @@ final class ModelValidationTest extends CIUnitTestCase
 
     public function testEnseignantReglesDeclarees(): void
     {
+        // « code_actuel » doit avoir des règles : CI4 lève une LogicException
+        // quand le champ d'un {placeholder} n'en a pas
         $this->assertSame(
-            ['code', 'nom', 'prenom', 'email', 'fonction'],
+            ['code', 'nom', 'prenom', 'email', 'fonction', 'code_actuel'],
             array_keys((new TeachersModel())->getValidationRules())
         );
     }

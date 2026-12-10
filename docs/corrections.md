@@ -52,6 +52,7 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | Filtre « enseignant » par nom de famille (homonymes) | Filtre par code enseignant | modèles, vues `index` |
 | Ressources de l'enseignant : enregistrer un semestre effaçait celles des autres semestres | Seules les ressources du semestre affiché sont remplacées | `app/Controllers/Profil.php` |
 | `UNIQUE(email)` non hérité par `enseignant` et `etudiant` (`INHERITS`) | Contraintes ajoutées sur les tables filles | `BD/BD.sql`, `BD/maj_v2.sql` |
+| Modifier un enseignant (gestion DE) provoquait une erreur 500 : le champ `code_actuel`, utilisé comme `{placeholder}` dans la règle d'unicité de l'email, n'avait pas de règles (exigé par CI4) | Règles déclarées pour `code_actuel` ; test ajusté | `app/Models/TeachersModel.php`, `tests/unit/ModelValidationTest.php` |
 | Installation dans une base partagée impossible : les tables `enseignant`/`etudiant` d'un autre projet étaient lues à la place de celles de l'application (« la colonne code n'existe pas »), et `BD.sql` les aurait supprimées | Schéma PostgreSQL configurable (`database.default.schema`), installation dans un schéma dédié documentée | `app/Config/Database.php`, `.env.example`, `env`, `README.md` |
 | Filtres de date non contrôlés (erreur SQL sur une date invalide) | Dates et état vérifiés avant la requête | `app/Controllers/BaseController.php` |
 
