@@ -2,8 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Libraries\StudentPhotoStorage;
 use App\Models\SemestersModel;
 use App\Models\StudentsModel;
+use CodeIgniter\HTTP\Files\UploadedFile;
 
 /**
  * Gestion des étudiants par le directeur des études.
@@ -14,11 +16,13 @@ class GestionEtudiants extends BaseController
 {
     protected StudentsModel $studentModel;
     protected SemestersModel $semesterModel;
+    protected StudentPhotoStorage $photos;
 
     public function __construct()
     {
         $this->studentModel = model(StudentsModel::class);
         $this->semesterModel = model(SemestersModel::class);
+        $this->photos = service('studentPhotos');
     }
 
     /**
@@ -59,9 +63,21 @@ class GestionEtudiants extends BaseController
      */
     public function save()
     {
+        $photo = $this->photoEnvoyee();
+
+        if ($photo !== null && ! $this->validate(['photo' => StudentPhotoStorage::RULES])) {
+            return $this->retourFormulaire($this->validator->getErrors());
+        }
+
+        $code = (string) $this->request->getPost('code');
+
         // Validation faite par StudentsModel::$validationRules
-        if ($this->studentModel->insert($this->postedData() + ['code' => $this->request->getPost('code')]) === false) {
+        if ($this->studentModel->insert($this->postedData() + ['code' => $code]) === false) {
             return $this->retourFormulaire();
+        }
+
+        if ($photo !== null) {
+            $this->studentModel->setPhoto($code, $this->photos->store($photo, $code));
         }
 
         return $this->retourListe('success', 'Étudiant ajouté.');
@@ -89,12 +105,27 @@ class GestionEtudiants extends BaseController
      */
     public function update(string $code)
     {
-        if (! $this->studentModel->find($code)) {
+        $student = $this->studentModel->find($code);
+
+        if (! $student) {
             return $this->retourListe('error', 'Étudiant non trouvé.');
+        }
+
+        $photo = $this->photoEnvoyee();
+
+        if ($photo !== null && ! $this->validate(['photo' => StudentPhotoStorage::RULES])) {
+            return $this->retourFormulaire($this->validator->getErrors());
         }
 
         if ($this->studentModel->update($code, $this->postedData() + ['code_actuel' => $code]) === false) {
             return $this->retourFormulaire();
+        }
+
+        if ($photo !== null) {
+            $this->studentModel->setPhoto($code, $this->photos->store($photo, $code, $student['photo']));
+        } elseif ($this->request->getPost('supprimer_photo')) {
+            $this->photos->delete($student['photo']);
+            $this->studentModel->setPhoto($code, null);
         }
 
         return $this->retourListe('success', 'Étudiant modifié.');
@@ -106,7 +137,9 @@ class GestionEtudiants extends BaseController
      */
     public function supprimer(string $code)
     {
-        if (! $this->studentModel->find($code)) {
+        $student = $this->studentModel->find($code);
+
+        if (! $student) {
             return $this->retourListe('error', 'Étudiant non trouvé.');
         }
 
@@ -115,6 +148,7 @@ class GestionEtudiants extends BaseController
         }
 
         $this->studentModel->delete($code);
+        $this->photos->delete($student['photo']);
 
         return $this->retourListe('success', 'Étudiant supprimé.');
     }
@@ -134,11 +168,27 @@ class GestionEtudiants extends BaseController
     }
 
     /**
-     * Retour au formulaire avec la saisie et les erreurs de validation du modèle
+     * Photo jointe au formulaire, ou null si aucun fichier n'a été choisi.
+     *
+     * Un fichier refusé par PHP (trop gros...) est renvoyé quand même : la
+     * validation le signalera au lieu de l'ignorer en silence.
      */
-    private function retourFormulaire()
+    private function photoEnvoyee(): ?UploadedFile
     {
-        return redirect()->back()->withInput()->with('errors', $this->studentModel->errors());
+        $file = $this->request->getFile('photo');
+
+        return $file !== null && $file->getError() !== UPLOAD_ERR_NO_FILE ? $file : null;
+    }
+
+    /**
+     * Retour au formulaire avec la saisie et les erreurs de validation
+     * (celles du modèle par défaut).
+     *
+     * @param array<string, string>|null $errors
+     */
+    private function retourFormulaire(?array $errors = null)
+    {
+        return redirect()->back()->withInput()->with('errors', $errors ?? $this->studentModel->errors());
     }
 
     private function retourListe(string $type, string $message)
