@@ -65,7 +65,7 @@ class GestionEtudiants extends BaseController
     {
         $photo = $this->photoEnvoyee();
 
-        if ($photo !== null && ! $this->validate(['photo' => StudentPhotoStorage::RULES])) {
+        if ($photo !== null && ! $this->validate(['photo' => ['label' => 'Photo', 'rules' => StudentPhotoStorage::RULES]])) {
             return $this->retourFormulaire($this->validator->getErrors());
         }
 
@@ -113,7 +113,7 @@ class GestionEtudiants extends BaseController
 
         $photo = $this->photoEnvoyee();
 
-        if ($photo !== null && ! $this->validate(['photo' => StudentPhotoStorage::RULES])) {
+        if ($photo !== null && ! $this->validate(['photo' => ['label' => 'Photo', 'rules' => StudentPhotoStorage::RULES]])) {
             return $this->retourFormulaire($this->validator->getErrors());
         }
 
