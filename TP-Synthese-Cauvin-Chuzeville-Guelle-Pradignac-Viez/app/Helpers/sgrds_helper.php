@@ -93,3 +93,21 @@ if (! function_exists('etat_badge')) {
         return '<span class="etat-badge ' . $classe . '">' . esc($texte) . '</span>';
     }
 }
+
+if (! function_exists('photo_etudiant_url')) {
+    /**
+     * Adresse de la photo d'un étudiant, ou de l'avatar par défaut s'il n'en a pas.
+     *
+     * @param array{code: string, photo?: string|null} $etudiant
+     */
+    function photo_etudiant_url(array $etudiant): string
+    {
+        if (empty($etudiant['photo'])) {
+            return base_url('assets/images/avatar-defaut.svg');
+        }
+
+        // Le nom du fichier en paramètre change à chaque nouvelle extension :
+        // il évite au navigateur de réafficher une ancienne photo.
+        return site_url('etudiants/photo/' . $etudiant['code']) . '?v=' . rawurlencode($etudiant['photo']);
+    }
+}
