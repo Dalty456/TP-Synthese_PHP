@@ -8,6 +8,9 @@ BEGIN;
 -- Photo de profil : la colonne etait utilisee par l'application mais absente du schema
 ALTER TABLE enseignant ADD COLUMN IF NOT EXISTS photo VARCHAR(255);
 
+-- Photo des etudiants (nom du fichier, range dans writable/uploads/etudiants)
+ALTER TABLE etudiant ADD COLUMN IF NOT EXISTS photo VARCHAR(255);
+
 -- Connexion persistante ("se souvenir de moi") par jeton aleatoire, stocke hache
 ALTER TABLE enseignant ADD COLUMN IF NOT EXISTS remember_token VARCHAR(64);
 ALTER TABLE enseignant ADD COLUMN IF NOT EXISTS remember_expires TIMESTAMP;
