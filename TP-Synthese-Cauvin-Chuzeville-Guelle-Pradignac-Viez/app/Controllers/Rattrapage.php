@@ -51,6 +51,7 @@ class Rattrapage extends BaseController
         $data['resources'] = $this->resourceModel->getAllResourcesForDropdown();
         $data['teachers'] = $this->teacherModel->getAllTeachersForDropdown();
         $data['etats'] = etats_rattrapage();
+        $data['perimetres'] = $this->perimetres();
 
         return view('rattrapage/index', $data);
     }
