@@ -9,7 +9,7 @@ class StudentsModel extends Model
 {
     protected $table = 'etudiant';
     protected $primaryKey = 'code';
-    protected $allowedFields = ['code', 'nom', 'prenom', 'email', 'classe', 'id_semestre'];
+    protected $allowedFields = ['code', 'nom', 'prenom', 'email', 'classe', 'id_semestre', 'photo'];
     protected $useAutoIncrement = false;
 
     protected $returnType = 'array';
@@ -46,7 +46,7 @@ class StudentsModel extends Model
      */
     public function getPaginatedList(int $perPage, string $keyword = '', string $semesterCode = ''): array
     {
-        $this->select('etudiant.code, etudiant.nom, etudiant.prenom, etudiant.email, etudiant.classe, s.code AS semestre')
+        $this->select('etudiant.code, etudiant.nom, etudiant.prenom, etudiant.email, etudiant.classe, etudiant.photo, s.code AS semestre')
              ->join('semestre s', 's.id_semestre = etudiant.id_semestre');
 
         if ($keyword !== '') {
@@ -66,6 +66,17 @@ class StudentsModel extends Model
                     ->orderBy('etudiant.nom', 'ASC')
                     ->orderBy('etudiant.prenom', 'ASC')
                     ->paginate($perPage, 'default');
+    }
+
+    /**
+     * Enregistre (ou efface avec null) le nom du fichier de la photo d'un étudiant.
+     *
+     * Passe par le Query Builder : seule la colonne photo est concernée, les
+     * règles de validation de la fiche (email unique...) n'ont pas à être rejouées.
+     */
+    public function setPhoto(string $code, ?string $fichier): bool
+    {
+        return (bool) $this->builder()->where('code', $code)->update(['photo' => $fichier]);
     }
 
     /**
