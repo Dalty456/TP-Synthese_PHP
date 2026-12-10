@@ -19,7 +19,8 @@ class DsModel extends Model
      * Récupère la liste des DS avec pagination et filtres
      *
      * Filtres reconnus : keyword, resource, semester, teacher (code),
-     * etat, student (code, nom ou prénom d'un absent), date_debut, date_fin.
+     * etat, student (code, nom ou prénom d'un absent), date_debut, date_fin,
+     * owner (code d'un enseignant : ses DS et ceux de ses ressources).
      */
     public function getPaginatedDS(int $perPage, array $filters = [])
     {
@@ -63,6 +64,17 @@ class DsModel extends Model
 
         if (!empty($filters['etat'])) {
             $this->where('ds.etat', $filters['etat']);
+        }
+
+        if (!empty($filters['owner'])) {
+            $owner = $filters['owner'];
+            $this->groupStart()
+                 ->where('ds.codeenseignant', $owner)
+                 ->orWhereIn('ds.coderessource', static fn (BaseBuilder $builder) => $builder
+                     ->select('er.coderessource')
+                     ->from('enseignant_ressource er')
+                     ->where('er.codeenseignant', $owner))
+                 ->groupEnd();
         }
 
         if (!empty($filters['student'])) {

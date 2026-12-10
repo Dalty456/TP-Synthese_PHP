@@ -47,6 +47,8 @@ CREATE TABLE semestre (
 CREATE TABLE etudiant (
     code VARCHAR(10) PRIMARY KEY,
     classe VARCHAR(5),
+    -- Nom du fichier de la photo, range hors de public/ (writable/uploads/etudiants)
+    photo VARCHAR(255),
     id_semestre INT NOT NULL,
     FOREIGN KEY (id_semestre) REFERENCES semestre(id_semestre) ON DELETE CASCADE,
     CONSTRAINT etudiant_email_unique UNIQUE (email)

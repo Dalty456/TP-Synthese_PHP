@@ -24,7 +24,7 @@ $semestre = old('semestre', $etudiant['semestre'] ?? '');
 <div class="gestion-formulaire">
     <h1 class="h4 mb-3"><?= $edition ? 'Modifier ' . esc($etudiant['prenom'] . ' ' . $etudiant['nom']) : 'Ajouter un étudiant' ?></h1>
 
-    <?= form_open($edition ? 'gestion/etudiants/modifier/' . $etudiant['code'] : 'gestion/etudiants/sauvegarder') ?>
+    <?= form_open_multipart($edition ? 'gestion/etudiants/modifier/' . $etudiant['code'] : 'gestion/etudiants/sauvegarder') ?>
         <div class="mb-3">
             <label for="code" class="form-label">Identifiant</label>
             <input type="text" id="code" name="code" class="form-control" required maxlength="10" placeholder="Ex : ab123456"
@@ -57,6 +57,20 @@ $semestre = old('semestre', $etudiant['semestre'] ?? '');
             <div class="col-md-6 mb-3">
                 <label for="classe" class="form-label">Classe</label>
                 <input type="text" id="classe" name="classe" class="form-control" maxlength="5" placeholder="Ex : A1" value="<?= esc(old('classe', $etudiant['classe'] ?? ''), 'attr') ?>">
+            </div>
+        </div>
+        <div class="mb-3 gestion-photo-champ">
+            <img src="<?= esc(photo_etudiant_url($etudiant ?? []), 'attr') ?>" alt="" class="gestion-photo gestion-photo-grande">
+            <div>
+                <label for="photo" class="form-label">Photo</label>
+                <input type="file" id="photo" name="photo" class="form-control" accept="image/jpeg,image/png,image/webp">
+                <div class="form-text">Facultative. JPG, PNG ou WebP, 2 Mo au plus.</div>
+                <?php if (! empty($etudiant['photo'])): ?>
+                    <div class="form-check mt-2">
+                        <input type="checkbox" id="supprimer_photo" name="supprimer_photo" value="1" class="form-check-input">
+                        <label for="supprimer_photo" class="form-check-label">Supprimer la photo actuelle</label>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
         <button type="submit" class="btn btn-success"><?= $edition ? 'Enregistrer' : 'Ajouter l\'étudiant' ?></button>
