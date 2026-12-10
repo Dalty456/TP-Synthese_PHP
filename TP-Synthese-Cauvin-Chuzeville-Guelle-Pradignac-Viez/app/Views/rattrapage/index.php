@@ -60,6 +60,13 @@ MySGRDS | Rattrapage
                     <?php endforeach; ?>
                 </select>
                 <input type="text" name="student" class="filter-select" placeholder="Étudiant" value="<?= esc($filters['student'] ?? '') ?>">
+                <?php if (! empty($perimetres)): ?>
+                    <select name="perimetre" class="filter-select" title="Périmètre de la liste">
+                        <?php foreach ($perimetres as $code => $label): ?>
+                            <option value="<?= esc($code) ?>" <?= ($filters['perimetre'] ?? '') === $code ? 'selected' : '' ?>><?= esc($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
             </div>
             
             <div class="date-filters">
