@@ -23,6 +23,7 @@ class TeachersModel extends Model
      * Règles de validation (appliquées par insert() et update() sur les seuls
      * champs fournis). À la modification, les données contiennent « code_actuel »
      * (champ non enregistré) : l'unicité de l'email ignore alors l'enseignant lui-même.
+     * CI4 exige qu'un champ utilisé comme {placeholder} ait ses propres règles.
      */
     protected $validationRules = [
         'code'     => ['label' => 'Identifiant', 'rules' => 'required|alpha_numeric|min_length[3]|max_length[10]|is_unique[enseignant.code]'],
@@ -30,6 +31,7 @@ class TeachersModel extends Model
         'prenom'   => ['label' => 'Prénom', 'rules' => 'required|min_length[2]|max_length[50]'],
         'email'    => ['label' => 'Email', 'rules' => 'required|valid_email|max_length[100]|is_unique[enseignant.email,code,{code_actuel}]'],
         'fonction' => ['label' => 'Fonction', 'rules' => 'required|in_list[ENS,DE]'],
+        'code_actuel' => ['label' => 'Identifiant', 'rules' => 'permit_empty|alpha_numeric|max_length[10]'],
     ];
 
     /**
