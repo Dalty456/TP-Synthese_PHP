@@ -50,6 +50,12 @@ final class ModelValidationTest extends CIUnitTestCase
         }
     }
 
+    public function testEtudiantPlaceholderDeclare(): void
+    {
+        // CI4 lève une LogicException si le champ d'un {placeholder} n'a pas de règles
+        $this->assertArrayHasKey('code_actuel', (new StudentsModel())->getValidationRules());
+    }
+
     public function testEnseignantFonctionInconnue(): void
     {
         $model = new TeachersModel();

@@ -74,3 +74,28 @@
     cursor: pointer;
     font-weight: 600;
 }
+
+/* Photo d'un étudiant : vignette dans la liste, aperçu dans le formulaire */
+.gestion-photo-colonne {
+    width: 56px;
+}
+
+.gestion-photo {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    background-color: #eee;
+}
+
+.gestion-photo-grande {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+}
+
+.gestion-photo-champ {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}

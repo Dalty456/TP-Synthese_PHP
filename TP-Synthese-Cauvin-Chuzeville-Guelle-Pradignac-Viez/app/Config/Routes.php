@@ -39,6 +39,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('ds/detail/(:num)', 'DS::detail/$1');
     $routes->get('rattrapage', 'Rattrapage::index');
     $routes->get('rattrapage/detail/(:num)', 'Rattrapage::detail/$1');
+    $routes->get('etudiants/photo/(:alphanum)', 'PhotoEtudiant::show/$1');
 
     // Directeur des études : gestion des données de référence et saisie des DS
     $routes->group('', ['filter' => 'role:DE'], static function (RouteCollection $routes) {

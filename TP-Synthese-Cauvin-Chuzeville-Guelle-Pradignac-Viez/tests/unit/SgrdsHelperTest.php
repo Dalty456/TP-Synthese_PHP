@@ -57,4 +57,14 @@ final class SgrdsHelperTest extends CIUnitTestCase
         $this->assertStringContainsString('etat-en-attente', $badge);
         $this->assertStringNotContainsString('<script>', $badge);
     }
+
+    public function testPhotoEtudiantUrl(): void
+    {
+        $this->assertStringContainsString('assets/images/avatar-defaut.svg', photo_etudiant_url([]));
+        $this->assertStringContainsString('assets/images/avatar-defaut.svg', photo_etudiant_url(['code' => 'ab123456', 'photo' => null]));
+
+        $url = photo_etudiant_url(['code' => 'ab123456', 'photo' => 'ab123456.png']);
+        $this->assertStringContainsString('etudiants/photo/ab123456', $url);
+        $this->assertStringNotContainsString('assets/', $url);
+    }
 }

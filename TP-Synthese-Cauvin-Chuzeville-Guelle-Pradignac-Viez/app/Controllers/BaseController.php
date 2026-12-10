@@ -76,6 +76,9 @@ abstract class BaseController extends Controller
      * Lit les filtres de liste dans l'URL en écartant les valeurs invalides
      * (date mal formée, état inconnu) avant qu'elles n'atteignent la base.
      *
+     * Ajoute le périmètre de la liste : 'perimetre' (choix affiché) et 'owner'
+     * (code de l'enseignant auquel la liste est limitée, vide pour tout voir).
+     *
      * @param array<string, string> $etats états acceptés (valeur => libellé)
      *
      * @return array<string, string>
@@ -99,6 +102,36 @@ abstract class BaseController extends Controller
             $filters['etat'] = '';
         }
 
+        $perimetres = $this->perimetres();
+        $perimetre  = (string) ($this->request->getGet('perimetre') ?? '');
+
+        if (! array_key_exists($perimetre, $perimetres)) {
+            // Sans choix explicite, un enseignant ne voit que ce qui le concerne
+            $perimetre = $perimetres === [] ? 'tous' : 'mes';
+        }
+
+        $filters['perimetre'] = $perimetre;
+        $filters['owner']     = $perimetre === 'mes' ? $this->userCode() : '';
+
         return $filters;
+    }
+
+    /**
+     * Périmètres proposés dans les listes de DS et de rattrapages.
+     *
+     * Seul un enseignant a le choix : le directeur des études voit toujours tout.
+     *
+     * @return array<string, string> valeur => libellé (vide pour le DE)
+     */
+    protected function perimetres(): array
+    {
+        if (session()->get('fonction') !== 'ENS') {
+            return [];
+        }
+
+        return [
+            'mes'  => 'Me concernant',
+            'tous' => 'Tout afficher',
+        ];
     }
 }

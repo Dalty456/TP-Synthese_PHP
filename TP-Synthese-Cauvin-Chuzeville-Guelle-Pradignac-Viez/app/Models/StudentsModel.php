@@ -9,7 +9,7 @@ class StudentsModel extends Model
 {
     protected $table = 'etudiant';
     protected $primaryKey = 'code';
-    protected $allowedFields = ['code', 'nom', 'prenom', 'email', 'classe', 'id_semestre'];
+    protected $allowedFields = ['code', 'nom', 'prenom', 'email', 'classe', 'id_semestre', 'photo'];
     protected $useAutoIncrement = false;
 
     protected $returnType = 'array';
@@ -20,6 +20,7 @@ class StudentsModel extends Model
      * Règles de validation (appliquées par insert() et update()).
      * À la modification, les données contiennent « code_actuel » (champ non
      * enregistré) : l'unicité de l'email ignore alors l'étudiant lui-même.
+     * CI4 exige qu'un champ utilisé comme {placeholder} ait ses propres règles.
      */
     protected $validationRules = [
         'code'        => ['label' => 'Code', 'rules' => 'required|alpha_numeric|min_length[3]|max_length[10]|is_unique[etudiant.code]'],
@@ -28,6 +29,7 @@ class StudentsModel extends Model
         'email'       => ['label' => 'Email', 'rules' => 'required|valid_email|max_length[100]|is_unique[etudiant.email,code,{code_actuel}]'],
         'classe'      => ['label' => 'Classe', 'rules' => 'permit_empty|alpha_numeric|max_length[5]'],
         'id_semestre' => ['label' => 'Semestre', 'rules' => 'required|is_not_unique[semestre.id_semestre]'],
+        'code_actuel' => ['label' => 'Code', 'rules' => 'permit_empty|alpha_numeric|max_length[10]'],
     ];
 
     /**
@@ -46,7 +48,7 @@ class StudentsModel extends Model
      */
     public function getPaginatedList(int $perPage, string $keyword = '', string $semesterCode = ''): array
     {
-        $this->select('etudiant.code, etudiant.nom, etudiant.prenom, etudiant.email, etudiant.classe, s.code AS semestre')
+        $this->select('etudiant.code, etudiant.nom, etudiant.prenom, etudiant.email, etudiant.classe, etudiant.photo, s.code AS semestre')
              ->join('semestre s', 's.id_semestre = etudiant.id_semestre');
 
         if ($keyword !== '') {
@@ -66,6 +68,17 @@ class StudentsModel extends Model
                     ->orderBy('etudiant.nom', 'ASC')
                     ->orderBy('etudiant.prenom', 'ASC')
                     ->paginate($perPage, 'default');
+    }
+
+    /**
+     * Enregistre (ou efface avec null) le nom du fichier de la photo d'un étudiant.
+     *
+     * Passe par le Query Builder : seule la colonne photo est concernée, les
+     * règles de validation de la fiche (email unique...) n'ont pas à être rejouées.
+     */
+    public function setPhoto(string $code, ?string $fichier): bool
+    {
+        return (bool) $this->builder()->where('code', $code)->update(['photo' => $fichier]);
     }
 
     /**
