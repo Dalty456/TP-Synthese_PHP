@@ -104,9 +104,7 @@ conserver CRLF sur les fichiers déjà en CRLF ; normaliser demande un accord de
 ## Non traité (hors périmètre de cette branche)
 
 - Photo des étudiants ; import CSV des étudiants.
-- Pages `auth/*` et `profil/creer_enseignant` : elles n'utilisent toujours pas le layout commun.
-- Images de substitution chargées depuis des sites externes (`via.placeholder.com`).
-- Tests : seul le helper est couvert ; modèles et filtres restent à tester avec une base de test.
+- Tests : helper, filtre de rôle et validation des modèles sont couverts ; les requêtes des modèles restent à tester avec une base de test.
 
 ## À faire côté équipe
 
