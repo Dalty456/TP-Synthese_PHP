@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\StudentCsvImporter;
 use App\Libraries\StudentPhotoStorage;
 use App\Models\SemestersModel;
 use App\Models\StudentsModel;
@@ -151,6 +152,51 @@ class GestionEtudiants extends BaseController
         $this->photos->delete($student['photo']);
 
         return $this->retourListe('success', 'Étudiant supprimé.');
+    }
+
+    /**
+     * Formulaire d'import CSV
+     */
+    public function importForm()
+    {
+        return view('gestion/etudiants/import', [
+            'colonnes' => StudentCsvImporter::COLONNES_OBLIGATOIRES,
+            'maxLignes' => StudentCsvImporter::MAX_LIGNES,
+        ]);
+    }
+
+    /**
+     * Import en masse (tout ou rien) depuis le fichier CSV envoyé
+     */
+    public function import()
+    {
+        if (! $this->validate(['fichier' => [
+            'label' => 'Fichier CSV',
+            'rules' => 'uploaded[fichier]|max_size[fichier,1024]|ext_in[fichier,csv,txt]',
+        ]])) {
+            return redirect()->back()->with('errors', $this->validator->getErrors());
+        }
+
+        $importer = new StudentCsvImporter($this->studentModel, $this->semesterModel);
+        $lecture  = $importer->lire((string) file_get_contents($this->request->getFile('fichier')->getTempName()));
+
+        $resultat = $lecture['erreurs'] === [] ? $importer->importer($lecture['lignes']) : ['erreurs' => $lecture['erreurs']];
+
+        if ($resultat['erreurs'] !== []) {
+            return redirect()->back()
+                ->with('error', 'Aucun étudiant n\'a été importé : corrigez le fichier puis renvoyez-le.')
+                ->with('errors', $resultat['erreurs']);
+        }
+
+        return $this->retourListe('success', "Import terminé : {$resultat['ajoutes']} étudiant(s) ajouté(s), {$resultat['modifies']} mis à jour.");
+    }
+
+    /**
+     * Fichier modèle à remplir
+     */
+    public function modeleCsv()
+    {
+        return $this->response->download('modele_etudiants.csv', StudentCsvImporter::modele());
     }
 
     /**
