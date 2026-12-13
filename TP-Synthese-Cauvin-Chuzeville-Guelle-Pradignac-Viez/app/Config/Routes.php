@@ -31,34 +31,41 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('profil', 'Profil::index');
     $routes->get('profil/modifier', 'Profil::edit');
     $routes->post('profil/mettre-a-jour', 'Profil::update');
-    $routes->get('profil/modifier-mot-de-passe', 'Profil::change_password');
-    $routes->post('profil/sauvegarder', 'Profil::save_password');
+    $routes->get('profil/modifier-mot-de-passe', 'Profil::changePassword');
+    $routes->post('profil/sauvegarder', 'Profil::savePassword');
 
     // Consultation des DS et des rattrapages
     $routes->get('ds', 'DS::index');
     $routes->get('ds/detail/(:num)', 'DS::detail/$1');
     $routes->get('rattrapage', 'Rattrapage::index');
     $routes->get('rattrapage/detail/(:num)', 'Rattrapage::detail/$1');
+    $routes->get('etudiants/photo/(:alphanum)', 'PhotoEtudiant::show/$1');
 
-    // Directeur des études : comptes enseignants et saisie des DS
+    // Directeur des études : gestion des données de référence et saisie des DS
     $routes->group('', ['filter' => 'role:DE'], static function (RouteCollection $routes) {
-        $routes->get('profil/creer-enseignant', 'Profil::create_teacher');
-        $routes->post('profil/sauvegarder-enseignant', 'Profil::store_teacher');
+        foreach (['enseignants' => 'GestionEnseignants', 'ressources' => 'GestionRessources', 'etudiants' => 'GestionEtudiants'] as $path => $controller) {
+            $routes->get("gestion/{$path}", "{$controller}::index");
+            $routes->get("gestion/{$path}/ajouter", "{$controller}::ajout");
+            $routes->post("gestion/{$path}/sauvegarder", "{$controller}::save");
+            $routes->get("gestion/{$path}/modifier/(:segment)", "{$controller}::modifier/$1");
+            $routes->post("gestion/{$path}/modifier/(:segment)", "{$controller}::update/$1");
+            $routes->post("gestion/{$path}/supprimer/(:segment)", "{$controller}::supprimer/$1");
+        }
 
         $routes->get('ds/ajouter', 'DS::ajout');
         $routes->post('ds/sauvegarder', 'DS::save');
         $routes->get('ds/modifier/(:num)', 'DS::modifier/$1');
         $routes->post('ds/modifier/(:num)', 'DS::update/$1');
-        $routes->get('ds/getResourcesBySemester', 'DS::getResourcesBySemester');
-        $routes->get('ds/getTeachersByResource', 'DS::getTeachersByResource');
-        $routes->get('ds/getStudentsBySemester', 'DS::getStudentsBySemester');
+        $routes->get('ds/ressources-par-semestre', 'DS::getResourcesBySemester');
+        $routes->get('ds/enseignants-par-ressource', 'DS::getTeachersByResource');
+        $routes->get('ds/etudiants-par-semestre', 'DS::getStudentsBySemester');
     });
 
     // Enseignant : ressources enseignées et organisation des rattrapages
     $routes->group('', ['filter' => 'role:ENS'], static function (RouteCollection $routes) {
         $routes->get('profil/gestion-ressources', 'Profil::gestionRessources');
-        $routes->post('profil/update-ressources', 'Profil::updateRessources');
-        $routes->get('profil/getResourcesBySemester', 'Profil::getResourcesBySemester');
+        $routes->post('profil/mettre-a-jour-ressources', 'Profil::updateRessources');
+        $routes->get('profil/ressources-par-semestre', 'Profil::getResourcesBySemester');
 
         $routes->post('ds/refuser/(:num)', 'DS::refuserRattrapage/$1');
 

@@ -1,0 +1,221 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\RessourceModel;
+use App\Models\TeachersModel;
+
+/**
+ * Gestion des comptes enseignants par le directeur des études.
+ *
+ * Le rôle DE est contrôlé par le filtre des routes.
+ */
+class GestionEnseignants extends BaseController
+{
+    protected TeachersModel $teacherModel;
+    protected RessourceModel $resourceModel;
+
+    public function __construct()
+    {
+        $this->teacherModel = model(TeachersModel::class);
+        $this->resourceModel = model(RessourceModel::class);
+    }
+
+    /**
+     * Liste paginée avec recherche
+     */
+    public function index()
+    {
+        $keyword = trim((string) ($this->request->getGet('keyword') ?? ''));
+
+        return view('gestion/enseignants/index', [
+            'enseignants' => $this->teacherModel->getPaginatedList($this->perPage(), $keyword),
+            'pager'       => $this->teacherModel->pager,
+            'keyword'     => $keyword,
+        ]);
+    }
+
+    /**
+     * Formulaire de création
+     */
+    public function ajout()
+    {
+        return view('gestion/enseignants/formulaire', $this->formData(null, []));
+    }
+
+    /**
+     * Création du compte. Le compte reçoit un mot de passe aléatoire que
+     * personne ne connaît : l'enseignant choisit le sien grâce au lien envoyé
+     * par mail.
+     */
+    public function save()
+    {
+        // L'identifiant est facultatif : généré par le modèle s'il est vide
+        $code = trim((string) $this->request->getPost('code'))
+            ?: $this->teacherModel->generateCode((string) $this->request->getPost('nom'), (string) $this->request->getPost('prenom'));
+        $temporaryPassword = bin2hex(random_bytes(6));
+
+        $created = $this->teacherModel->createWithResources(
+            $this->postedData() + [
+                'code'     => $code,
+                'password' => password_hash($temporaryPassword, PASSWORD_DEFAULT),
+            ],
+            $this->postedResources()
+        );
+
+        if (! $created) {
+            return $this->retourFormulaire('Erreur lors de la création de l\'enseignant.');
+        }
+
+        $user  = $this->teacherModel->find($code);
+        $token = $this->teacherModel->createResetToken($code, 72);
+
+        $sent = service('notifier')->send($user['email'], 'Votre compte MySGRDS', 'compte_cree', [
+            'user' => $user,
+            'lien' => site_url('reinitialiser/' . $token),
+        ]);
+
+        if ($sent) {
+            $message = "Enseignant créé (identifiant : {$code}). Un mail lui a été envoyé pour choisir son mot de passe.";
+        } else {
+            // Solution de repli si le mail n'est pas parti : mot de passe
+            // provisoire affiché une seule fois au directeur des études.
+            $message = "Enseignant créé (identifiant : {$code}), mais le mail n'a pas pu être envoyé. "
+                . 'Mot de passe provisoire à lui transmettre : ' . $temporaryPassword;
+        }
+
+        return redirect()->to(site_url('gestion/enseignants'))->with('success', $message);
+    }
+
+    /**
+     * Formulaire de modification
+     */
+    public function modifier(string $code)
+    {
+        $teacher = $this->teacherModel->find($code);
+
+        if (! $teacher) {
+            return $this->introuvable();
+        }
+
+        return view('gestion/enseignants/formulaire', $this->formData(
+            $teacher,
+            $this->teacherModel->getResourceCodesByTeacher($code)
+        ));
+    }
+
+    /**
+     * Mise à jour d'un enseignant et de ses ressources
+     */
+    public function update(string $code)
+    {
+        $teacher = $this->teacherModel->find($code);
+
+        if (! $teacher) {
+            return $this->introuvable();
+        }
+
+        $data = $this->postedData();
+
+        // Le DE ne peut pas se retirer lui-même ses droits
+        if ($code === $this->userCode()) {
+            $data['fonction'] = $teacher['fonction'];
+        }
+
+        if (! $this->teacherModel->updateWithResources($code, $data, $this->postedResources())) {
+            return $this->retourFormulaire('Erreur lors de la modification de l\'enseignant.');
+        }
+
+        // La barre de navigation lit nom et prénom en session
+        if ($code === $this->userCode()) {
+            service('auth')->refresh($this->teacherModel->find($code));
+        }
+
+        return redirect()->to(site_url('gestion/enseignants'))->with('success', 'Enseignant modifié avec succès.');
+    }
+
+    /**
+     * Suppression (POST). Refusée pour soi-même et pour un enseignant qui a
+     * des DS ou des rattrapages, supprimés sinon en cascade par la base.
+     */
+    public function supprimer(string $code)
+    {
+        if (! $this->teacherModel->find($code)) {
+            return $this->introuvable();
+        }
+
+        if ($code === $this->userCode()) {
+            return $this->retourListe('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+        }
+
+        if ($this->teacherModel->hasHistory($code)) {
+            return $this->retourListe('error', 'Cet enseignant a des DS ou des rattrapages : il ne peut pas être supprimé.');
+        }
+
+        $this->teacherModel->delete($code);
+
+        return $this->retourListe('success', 'Enseignant supprimé.');
+    }
+
+    /**
+     * Champs de l'enseignant issus du formulaire validé
+     */
+    private function postedData(): array
+    {
+        return [
+            'nom'      => $this->request->getPost('nom'),
+            'prenom'   => $this->request->getPost('prenom'),
+            'email'    => $this->request->getPost('email'),
+            'fonction' => $this->request->getPost('fonction'),
+        ];
+    }
+
+    /**
+     * Ressources cochées, limitées aux ressources qui existent
+     *
+     * @return list<string>
+     */
+    private function postedResources(): array
+    {
+        return array_values(array_intersect(
+            array_map('strval', (array) ($this->request->getPost('ressources') ?? [])),
+            $this->resourceModel->getAllResourceCodes()
+        ));
+    }
+
+    /**
+     * Données communes aux formulaires de création et de modification
+     *
+     * @param list<string> $selection codes des ressources déjà associées
+     */
+    private function formData(?array $teacher, array $selection): array
+    {
+        return [
+            'enseignant' => $teacher,
+            'ressources' => $this->resourceModel->getAllGroupedBySemester(),
+            'selection'  => $selection,
+        ];
+    }
+
+    /**
+     * Retour au formulaire avec la saisie ; les erreurs de validation du
+     * modèle sont affichées, sinon le message d'erreur générique.
+     */
+    private function retourFormulaire(string $defaut)
+    {
+        $erreurs = $this->teacherModel->errors();
+
+        return redirect()->back()->withInput()
+            ->with($erreurs !== [] ? 'errors' : 'error', $erreurs !== [] ? $erreurs : $defaut);
+    }
+
+    private function introuvable()
+    {
+        return $this->retourListe('error', 'Enseignant non trouvé.');
+    }
+
+    private function retourListe(string $type, string $message)
+    {
+        return redirect()->to(site_url('gestion/enseignants'))->with($type, $message);
+    }
+}

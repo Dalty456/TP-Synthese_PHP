@@ -53,4 +53,16 @@ class Services extends BaseService
 
         return new \App\Libraries\MailService();
     }
+
+    /**
+     * Rangement des photos des étudiants (hors de public/).
+     */
+    public static function studentPhotos(bool $getShared = true): \App\Libraries\StudentPhotoStorage
+    {
+        if ($getShared) {
+            return static::getSharedInstance('studentPhotos');
+        }
+
+        return new \App\Libraries\StudentPhotoStorage();
+    }
 }

@@ -188,53 +188,6 @@
     /* texte plus sombre pour lisibilité */
 }
 
-/* Pagination */
-.pagination-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-top: 20px;
-    padding: 15px;
-}
-
-.pagination-container .pagination {
-    display: flex;
-    gap: 5px;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.pagination-container .pagination li a,
-.pagination-container .pagination li span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background-color: #5ABD89;
-    color: white;
-    text-decoration: none;
-    font-weight: 700;
-    font-size: 1rem;
-    transition: background-color 0.2s;
-}
-
-.pagination-container .pagination li a:hover {
-    background-color: #009371;
-}
-
-.pagination-container .pagination li.active span {
-    background-color: #009371;
-    font-size: 1.3rem;
-}
-
-.pagination-container .pagination li.disabled span {
-    background-color: #ccc;
-    cursor: not-allowed;
-}
-
 /* Responsive */
 @media (max-width: 1024px) {
     .filters-row {
@@ -271,5 +224,13 @@
     }
 }
 .ds-table tbody tr.clickable-row {
-    cursor: pointer;
+    cursor: pointer;
+}
+
+/* Texte long : une ligne tronquée par « … », le texte complet est dans l'infobulle (title) */
+.ds-table td.cell-long {
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
