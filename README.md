@@ -82,10 +82,8 @@ TP-Synthese-…/
 
 ## Équipe
 
-- Pierre Cauvin
-- Jules Chuzeville
-- Clément Guelle
-- Alexandre Pradignac
-- Rémi Viez
+Quentin MORVAN
+Valentin LEROY
+Enzo DUMONT
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md) pour la façon de travailler ensemble.
