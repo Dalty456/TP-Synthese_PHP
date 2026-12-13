@@ -24,7 +24,10 @@
         <button type="submit" class="btn btn-warning">Rechercher</button>
         <a href="<?= site_url('gestion/etudiants') ?>" class="btn btn-outline-secondary">Réinitialiser</a>
     <?= form_close() ?>
-    <a href="<?= site_url('gestion/etudiants/ajouter') ?>" class="btn btn-success">+ Ajouter un étudiant</a>
+    <div class="d-flex gap-2">
+        <a href="<?= site_url('gestion/etudiants/importer') ?>" class="btn btn-outline-dark">Importer (CSV)</a>
+        <a href="<?= site_url('gestion/etudiants/ajouter') ?>" class="btn btn-success">+ Ajouter un étudiant</a>
+    </div>
 </div>
 
 <div class="table-responsive">
