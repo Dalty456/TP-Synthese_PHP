@@ -1,6 +1,6 @@
 <?php
 
-use App\Libraries\StudentPhotoStorage;
+use App\Libraries\PhotoStorage;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
@@ -8,10 +8,10 @@ use CodeIgniter\Test\CIUnitTestCase;
  *
  * @internal
  */
-final class StudentPhotoStorageTest extends CIUnitTestCase
+final class PhotoStorageTest extends CIUnitTestCase
 {
     private string $directory;
-    private StudentPhotoStorage $photos;
+    private PhotoStorage $photos;
 
     protected function setUp(): void
     {
@@ -19,7 +19,7 @@ final class StudentPhotoStorageTest extends CIUnitTestCase
 
         $this->directory = sys_get_temp_dir() . '/sgrds-photos-' . bin2hex(random_bytes(4));
         mkdir($this->directory . '/etudiants', 0775, true);
-        $this->photos = new StudentPhotoStorage($this->directory . '/etudiants');
+        $this->photos = new PhotoStorage($this->directory . '/etudiants');
     }
 
     protected function tearDown(): void
@@ -57,6 +57,17 @@ final class StudentPhotoStorageTest extends CIUnitTestCase
 
         $this->photos->delete('../secret.txt');
         $this->assertFileExists($this->directory . '/secret.txt');
+    }
+
+    public function testReprendreUneAnciennePhoto(): void
+    {
+        file_put_contents($this->directory . '/de000000.png', 'x');
+
+        $path = $this->photos->reprendre($this->directory . '/de000000.png');
+
+        $this->assertSame($this->directory . '/etudiants' . DIRECTORY_SEPARATOR . 'de000000.png', $path);
+        $this->assertFileDoesNotExist($this->directory . '/de000000.png');
+        $this->assertNull($this->photos->reprendre($this->directory . '/absente.png'));
     }
 
     public function testSuppression(): void

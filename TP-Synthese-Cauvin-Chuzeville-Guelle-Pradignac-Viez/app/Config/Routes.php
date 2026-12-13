@@ -40,7 +40,8 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('rattrapage', 'Rattrapage::index');
     $routes->get('rattrapage/detail/(:num)', 'Rattrapage::detail/$1');
     $routes->get('rattrapage/emargement/(:num)', 'Rattrapage::emargement/$1');
-    $routes->get('etudiants/photo/(:alphanum)', 'PhotoEtudiant::show/$1');
+    $routes->get('etudiants/photo/(:alphanum)', 'Photo::etudiant/$1');
+    $routes->get('enseignants/photo/(:alphanum)', 'Photo::enseignant/$1');
 
     // Directeur des études : gestion des données de référence et saisie des DS
     $routes->group('', ['filter' => 'role:DE'], static function (RouteCollection $routes) {

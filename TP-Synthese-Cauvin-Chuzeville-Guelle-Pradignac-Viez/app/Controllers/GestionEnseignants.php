@@ -140,7 +140,9 @@ class GestionEnseignants extends BaseController
      */
     public function supprimer(string $code)
     {
-        if (! $this->teacherModel->find($code)) {
+        $teacher = $this->teacherModel->find($code);
+
+        if (! $teacher) {
             return $this->introuvable();
         }
 
@@ -153,6 +155,7 @@ class GestionEnseignants extends BaseController
         }
 
         $this->teacherModel->delete($code);
+        service('teacherPhotos')->delete($teacher['photo'] ?? null);
 
         return $this->retourListe('success', 'Enseignant supprimé.');
     }

@@ -3,7 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\StudentCsvImporter;
-use App\Libraries\StudentPhotoStorage;
+use App\Libraries\PhotoStorage;
 use App\Models\SemestersModel;
 use App\Models\StudentsModel;
 use CodeIgniter\HTTP\Files\UploadedFile;
@@ -17,7 +17,7 @@ class GestionEtudiants extends BaseController
 {
     protected StudentsModel $studentModel;
     protected SemestersModel $semesterModel;
-    protected StudentPhotoStorage $photos;
+    protected PhotoStorage $photos;
 
     public function __construct()
     {
@@ -66,7 +66,7 @@ class GestionEtudiants extends BaseController
     {
         $photo = $this->photoEnvoyee();
 
-        if ($photo !== null && ! $this->validate(['photo' => ['label' => 'Photo', 'rules' => StudentPhotoStorage::RULES]])) {
+        if ($photo !== null && ! $this->validate(['photo' => ['label' => 'Photo', 'rules' => PhotoStorage::RULES]])) {
             return $this->retourFormulaire($this->validator->getErrors());
         }
 
@@ -114,7 +114,7 @@ class GestionEtudiants extends BaseController
 
         $photo = $this->photoEnvoyee();
 
-        if ($photo !== null && ! $this->validate(['photo' => ['label' => 'Photo', 'rules' => StudentPhotoStorage::RULES]])) {
+        if ($photo !== null && ! $this->validate(['photo' => ['label' => 'Photo', 'rules' => PhotoStorage::RULES]])) {
             return $this->retourFormulaire($this->validator->getErrors());
         }
 

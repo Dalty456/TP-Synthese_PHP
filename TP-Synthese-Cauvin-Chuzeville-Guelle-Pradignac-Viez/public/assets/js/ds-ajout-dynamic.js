@@ -43,6 +43,7 @@ document.getElementById('semester').addEventListener('change', function () {
                 data.forEach(student => {
                     const row = document.createElement('tr');
                     row.innerHTML = `
+                        <td><img src="${escapeHtml(student.photo_url)}" alt="" class="photo-liste" loading="lazy"></td>
                         <td>${escapeHtml(student.id)}</td>
                         <td>${escapeHtml(student.nom)}</td>
                         <td>${escapeHtml(student.prenom)}</td>
@@ -60,13 +61,13 @@ document.getElementById('semester').addEventListener('change', function () {
                 for (let i = data.length; i < 10; i++) {
 
                     const row = document.createElement('tr');
-                    row.innerHTML = `<tr class="empty-row"> <td></td>`.repeat(6) + `</tr>`;
+                    row.innerHTML = `<tr class="empty-row"> <td></td>`.repeat(7) + `</tr>`;
                     tbody.appendChild(row);
                 }
 
             } else {
                 const row = document.createElement('tr');
-                row.innerHTML = '<td colspan="6" style="text-align:center;">Aucun étudiant trouvé</td>';
+                row.innerHTML = '<td colspan="7" style="text-align:center;">Aucun étudiant trouvé</td>';
                 tbody.appendChild(row);
             }
         })
