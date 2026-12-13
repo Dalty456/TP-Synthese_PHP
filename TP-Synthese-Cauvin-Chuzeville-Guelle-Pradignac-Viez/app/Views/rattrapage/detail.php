@@ -142,7 +142,7 @@ MySGRDS | Visionner Rattrapage
     <!-- Boutons d'action -->
     <div class="action-buttons">
         <?php if ($rattrapage['etat'] !== 'REFUSE'): ?>
-        <a href="<?= site_url('rattrapage/emargement/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-neutral" target="_blank" rel="noopener">
+        <a href="<?= site_url('rattrapage/emargement/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-imprimer" target="_blank" rel="noopener">
             <span class="btn-icon">🖨</span> Feuille d'émargement
         </a>
         <?php endif; ?>
