@@ -20,7 +20,7 @@ TP de synthèse R5.05 – Programmation avancée (BUT 3, IUT du Havre) : reprise
 
 ```bash
 git clone <url-du-depot>
-cd TP-Synthese_PHP/TP-Synthese-Cauvin-Chuzeville-Guelle-Pradignac-Viez
+cd TP-Synthese_PHP/app
 
 composer install
 cp .env.example .env        # puis renseigner vos valeurs (BDD, mail)
@@ -73,7 +73,7 @@ Compte Directeur des études créé par `initData.sql` : `de000000` / `pass123` 
 
 ```
 .github/            CI et template de PR
-TP-Synthese-…/
+app/                Application CodeIgniter 4
   app/              Controllers, Models, Views, Config
   BD/               Scripts SQL (schéma + données)
   public/           Point d'entrée web, CSS, JS
