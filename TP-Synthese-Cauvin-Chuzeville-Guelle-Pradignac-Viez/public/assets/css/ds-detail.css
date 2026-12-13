@@ -257,6 +257,19 @@
     box-shadow: -4px -4px 0 #c82333;
 }
 
+/* Bouton aux couleurs du thème (feuille d'émargement) : lien, donc couleur du texte imposée */
+.btn-action.btn-imprimer,
+.btn-action.btn-imprimer:visited {
+    background-color: #FFC227;
+    box-shadow: -4px -4px 0 #FF9800;
+    color: #000;
+}
+
+.btn-action.btn-imprimer:hover {
+    background-color: #FFB300;
+    color: #000;
+}
+
 /* Lignes du formulaire de rattrapage */
 .form-group-row {
     display: flex;

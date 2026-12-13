@@ -150,6 +150,28 @@ class Rattrapage extends BaseController
     }
 
     /**
+     * Feuille d'émargement imprimable : convoqués avec photo et case de signature
+     */
+    public function emargement(int $id)
+    {
+        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
+
+        if (! $rattrapage) {
+            return redirect()->to(site_url('rattrapage'))->with('error', 'Rattrapage non trouvé');
+        }
+
+        if ($rattrapage['etat'] === 'REFUSE') {
+            return redirect()->to(site_url('rattrapage/detail/' . $id))->with('error', 'Ce rattrapage est annulé : pas de feuille d\'émargement.');
+        }
+
+        return view('rattrapage/emargement', [
+            'rattrapage' => $rattrapage,
+            'students'   => $this->studentModel->getRattrapants($id, (int) $rattrapage['id_ds']),
+            'heureFin'   => date('H:i', strtotime($rattrapage['heure_debut'] . ' +' . (int) $rattrapage['duree_minutes'] . ' minutes')),
+        ]);
+    }
+
+    /**
      * Formulaire de modification d'un rattrapage (ENS)
      */
     public function modifier(int $id)
