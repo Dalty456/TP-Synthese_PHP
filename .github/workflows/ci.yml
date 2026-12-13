@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: TP-Synthese-Cauvin-Chuzeville-Guelle-Pradignac-Viez
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
 
