@@ -5,26 +5,26 @@ namespace App\Libraries;
 use CodeIgniter\HTTP\Files\UploadedFile;
 
 /**
- * Rangement des photos des étudiants.
+ * Rangement des photos (étudiants, enseignants).
  *
- * Les fichiers sont gardés hors de public/ (writable/uploads/etudiants) : une
- * photo est une donnée personnelle, elle n'est servie qu'aux utilisateurs
- * connectés (contrôleur PhotoEtudiant). La base ne contient que le nom du fichier.
+ * Les fichiers sont gardés hors de public/ (writable/uploads/...) : une photo
+ * est une donnée personnelle, elle n'est servie qu'aux utilisateurs connectés
+ * (contrôleur Photo). La base ne contient que le nom du fichier.
  */
-class StudentPhotoStorage
+class PhotoStorage
 {
     /** Règles de validation CI4 d'une photo envoyée dans le champ « photo ». */
     public const RULES = 'uploaded[photo]|max_size[photo,2048]|is_image[photo]|mime_in[photo,image/jpeg,image/png,image/webp]';
 
     private string $directory;
 
-    public function __construct(?string $directory = null)
+    public function __construct(string $directory)
     {
-        $this->directory = rtrim($directory ?? WRITEPATH . 'uploads/etudiants', '/\\');
+        $this->directory = rtrim($directory, '/\\');
     }
 
     /**
-     * Enregistre la photo envoyée pour un étudiant et supprime l'ancienne.
+     * Enregistre la photo envoyée pour une personne et supprime l'ancienne.
      *
      * @return string nom du fichier à enregistrer en base
      */
@@ -37,13 +37,34 @@ class StudentPhotoStorage
         // L'extension est déduite du contenu du fichier, pas du nom envoyé
         $name = $code . '.' . $file->guessExtension();
 
-        if ($ancienFichier !== null && $ancienFichier !== $name) {
+        if ($ancienFichier !== null && basename($ancienFichier) !== $name) {
             $this->delete($ancienFichier);
         }
 
         $file->move($this->directory, $name, true);
 
         return $name;
+    }
+
+    /**
+     * Range dans le dossier des photos un fichier existant ailleurs (photo
+     * enregistrée par une ancienne version de l'application).
+     *
+     * @return string|null chemin de la photo rangée, null si le fichier n'existe pas
+     */
+    public function reprendre(string $source): ?string
+    {
+        if (! is_file($source)) {
+            return null;
+        }
+
+        if (! is_dir($this->directory)) {
+            mkdir($this->directory, 0775, true);
+        }
+
+        $path = $this->directory . DIRECTORY_SEPARATOR . basename($source);
+
+        return rename($source, $path) ? $path : null;
     }
 
     /**

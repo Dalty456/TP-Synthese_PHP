@@ -94,6 +94,7 @@ MySGRDS | Ajout d'un DS
                 <table class="students-table">
                     <thead>
                         <tr>
+                            <th class="photo-colonne">Photo</th>
                             <th>Identifiant</th>
                             <th>Nom</th>
                             <th>Prénom</th>
@@ -106,6 +107,7 @@ MySGRDS | Ajout d'un DS
                         <?php if (!empty($students)): ?>
                             <?php foreach ($students as $student): ?>
                             <tr>
+                                <td><img src="<?= esc(photo_etudiant_url($student), 'attr') ?>" alt="" class="photo-liste" loading="lazy"></td>
                                 <td><?= esc($student['id']) ?></td>
                                 <td><?= esc($student['nom']) ?></td>
                                 <td><?= esc($student['prenom']) ?></td>
@@ -135,7 +137,7 @@ MySGRDS | Ajout d'un DS
 
                         <?php for ($i = count($students ?? []); $i < 10; $i++): ?>
                             <tr class="empty-row">
-                                <?php for ($j = 0; $j < 6; $j++): ?>
+                                <?php for ($j = 0; $j < 7; $j++): ?>
                                     <td></td>
                                 <?php endfor; ?>
                             </tr>

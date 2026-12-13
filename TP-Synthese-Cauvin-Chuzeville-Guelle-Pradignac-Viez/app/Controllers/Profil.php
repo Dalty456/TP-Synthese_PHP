@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\PhotoStorage;
 use App\Models\RessourceModel;
 use App\Models\TeachersModel;
 
@@ -42,10 +43,7 @@ class Profil extends BaseController
         $hasPhoto = $file !== null && $file->isValid() && ! $file->hasMoved();
 
         if ($hasPhoto) {
-            $rules['photo'] = 'uploaded[photo]'
-                . '|max_size[photo,2048]'
-                . '|is_image[photo]'
-                . '|mime_in[photo,image/jpg,image/jpeg,image/png,image/webp]';
+            $rules['photo'] = PhotoStorage::RULES;
         }
 
         if (! $this->validate($rules)) {
@@ -60,17 +58,9 @@ class Profil extends BaseController
         ];
 
         if ($hasPhoto) {
-            $uploadPath = FCPATH . 'assets/images/profil';
-
-            if (! is_dir($uploadPath)) {
-                mkdir($uploadPath, 0775, true);
-            }
-
-            // L'extension est déduite du contenu du fichier, pas du nom envoyé
-            $newName = $code . '.' . $file->guessExtension();
-            $file->move($uploadPath, $newName, true);
-
-            $updateData['photo'] = 'assets/images/profil/' . $newName;
+            // Rangée hors de public/, servie aux seuls utilisateurs connectés
+            $ancienne = $this->teacherModel->find($code)['photo'] ?? null;
+            $updateData['photo'] = service('teacherPhotos')->store($file, $code, $ancienne);
         }
 
         $this->teacherModel->update($code, $updateData);

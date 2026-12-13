@@ -25,11 +25,7 @@ MySGRDS | Modification Compte
 
         <div class="compte-left">
             <div class="profile-photo-block">
-                <?php if (!empty($user['photo'])) : ?>
-                    <img src="<?= base_url($user['photo']); ?>" alt="Profil" class="profile-photo-round">
-                <?php else : ?>
-                    <img src="<?= base_url('assets/images/avatar-defaut.svg') ?>" alt="Profil" class="profile-photo-round">
-                <?php endif; ?>
+                <img src="<?= esc(photo_enseignant_url($user), 'attr') ?>" alt="Profil" class="profile-photo-round">
 
                 <div class="photo-input-group">
                     <?php echo form_upload('photo', '', 'id="photo"'); ?>
