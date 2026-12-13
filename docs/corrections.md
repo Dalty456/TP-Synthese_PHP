@@ -105,6 +105,8 @@ L'allègement des contrôleurs `DS` / `Rattrapage` (Library métier) reste à fa
 - La création d'enseignant a quitté `Profil` (routes `profil/creer-enseignant`, vue `creer_enseignant`
   supprimées) pour `GestionEnseignants`, qui ajoute le choix du rôle et des ressources.
 
+- **Outillage qualité** (`composer analyse`, `composer cs`, `composer cs:fix`) : PHPStan niveau 4 avec détecteur de code mort, dans la CI ; code mort supprimé (4 méthodes de modèles sans appelant). PHP-CS-Fixer est configuré mais **pas dans la CI** : 84 fichiers sur 94 échouent à cause du mélange CRLF/LF, à réactiver après normalisation des fins de ligne.
+
 ## Non traité (hors périmètre de cette branche)
 
 - Import CSV des étudiants ; photo affichée ailleurs que dans la gestion (listes d'absents des DS et des rattrapages).
