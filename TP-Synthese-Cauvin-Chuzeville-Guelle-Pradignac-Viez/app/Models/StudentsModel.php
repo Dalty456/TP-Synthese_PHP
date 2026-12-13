@@ -246,11 +246,13 @@ class StudentsModel extends Model
     }
 
     /**
-     * Récupère tous les étudiants convoqués à un rattrapage (envoi des mails)
+     * Récupère tous les étudiants convoqués à un rattrapage, par ordre alphabétique
+     * (envoi des mails, feuille d'émargement)
      */
     public function getRattrapants(int $idRattrapage, int $idDs): array
     {
         $this->selectRattrapants($idRattrapage, $idDs);
+        $this->orderBy('etudiant.nom', 'ASC')->orderBy('etudiant.prenom', 'ASC');
 
         return $this->castFlags($this->findAll(), ['justifie']);
     }
@@ -284,6 +286,7 @@ class StudentsModel extends Model
             etudiant.prenom,
             etudiant.classe,
             etudiant.email,
+            etudiant.photo,
             COALESCE(a.absencejustifie, 0) as justifie
         ')
         ->join('rattrapants rt', 'rt.codeetudiant = etudiant.code')
