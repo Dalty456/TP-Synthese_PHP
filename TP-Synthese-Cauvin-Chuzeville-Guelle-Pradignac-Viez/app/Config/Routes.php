@@ -15,10 +15,10 @@ use CodeIgniter\Router\RouteCollection;
 // --- Routes publiques : authentification ---
 $routes->get('/', 'Auth::login');
 $routes->get('connecter', 'Auth::login');
-$routes->post('connecter', 'Auth::doLogin');
+$routes->post('connecter', 'Auth::doLogin', ['filter' => 'throttle']);
 
 $routes->get('mot-de-passe-oublie', 'Auth::forgotPassword');
-$routes->post('mot-de-passe-oublie', 'Auth::doForgotPassword');
+$routes->post('mot-de-passe-oublie', 'Auth::doForgotPassword', ['filter' => 'throttle']);
 
 $routes->get('reinitialiser/(:segment)', 'Auth::resetPassword/$1');
 $routes->post('reinitialiser/(:segment)', 'Auth::doResetPassword/$1');
