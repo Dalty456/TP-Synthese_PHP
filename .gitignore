@@ -50,3 +50,6 @@ CLAUDE.md
 # --- PDF ---
 *.pdf
 
+
+# --- graphify ---
+graphify-out/

@@ -1,0 +1,7 @@
+# Framework CodeIgniter 4 embarqué (pas du code projet)
+**/system/
+# Runtime / fichiers générés
+**/writable/
+**/vendor/
+# Sorties graphify
+graphify-out/
