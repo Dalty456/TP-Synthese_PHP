@@ -21,6 +21,7 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | Données non échappées dans le HTML des mails | Mails rendus par des vues avec `esc()` | `app/Views/emails/` |
 | Longueur minimale du mot de passe : 6 dans la règle, « 8 » dans le message | 8 partout | `Auth.php`, `Profil.php` |
 | `generate_hash.php` à la racine | Supprimé | — |
+| Aucune limite aux tentatives de connexion (force brute sur les mots de passe) | Filtre `throttle` (Throttler CI4) sur `POST connecter` et `POST mot-de-passe-oublie` : 5 essais par minute et par IP, puis message « Trop de tentatives » | `app/Filters/ThrottleFilter.php`, `app/Config/Filters.php`, `app/Config/Routes.php`, `tests/unit/ThrottleFilterTest.php` |
 
 ## Architecture et MVC
 
@@ -82,8 +83,8 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 
 Non traité : fins de ligne mélangées (CRLF/LF) — la dernière convention de l'équipe est de
 conserver CRLF sur les fichiers déjà en CRLF ; normaliser demande un accord de l'équipe
-(gros diff, conflits sur les branches ouvertes). Limitation des tentatives de connexion
-(Throttler) et allègement des contrôleurs `DS` / `Rattrapage` (Library métier) restent à faire.
+(gros diff, conflits sur les branches ouvertes).
+L'allègement des contrôleurs `DS` / `Rattrapage` (Library métier) reste à faire.
 
 ## Choix à justifier dans le rapport
 
@@ -103,6 +104,8 @@ conserver CRLF sur les fichiers déjà en CRLF ; normaliser demande un accord de
   (préfixe `R1.` → S1) par `RessourceModel::getAllResourcesBySemesters`.
 - La création d'enseignant a quitté `Profil` (routes `profil/creer-enseignant`, vue `creer_enseignant`
   supprimées) pour `GestionEnseignants`, qui ajoute le choix du rôle et des ressources.
+
+- **Outillage qualité** (`composer analyse`, `composer cs`, `composer cs:fix`) : PHPStan niveau 4 avec détecteur de code mort, dans la CI ; code mort supprimé (4 méthodes de modèles sans appelant). PHP-CS-Fixer est configuré mais **pas dans la CI** : 84 fichiers sur 94 échouent à cause du mélange CRLF/LF, à réactiver après normalisation des fins de ligne.
 
 ## Non traité (hors périmètre de cette branche)
 
