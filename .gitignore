@@ -50,3 +50,15 @@ CLAUDE.md
 # --- PDF ---
 *.pdf
 
+
+# --- graphify ---
+graphify-out/
+
+# --- Exports de cookies curl (contiennent des identifiants de session) ---
+-b
+**/-b
+*.cookies
+cookies.txt
+
+# PHP-CS-Fixer
+.php-cs-fixer.cache

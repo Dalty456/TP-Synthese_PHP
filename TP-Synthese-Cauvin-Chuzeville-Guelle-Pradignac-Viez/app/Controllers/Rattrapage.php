@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\RegleMetierException;
 use App\Models\DsModel;
 use App\Models\RattrapageModel;
 use App\Models\RessourceModel;
@@ -12,8 +13,10 @@ use App\Models\TeachersModel;
 /**
  * Gestion des rattrapages.
  *
- * Connexion et rôle sont contrôlés par les filtres des routes ; les méthodes
- * vérifient en plus que l'enseignant agit bien sur son propre DS/rattrapage.
+ * Connexion et rôle sont contrôlés par les filtres des routes. Le contrôleur
+ * lit et valide la requête, vérifie que l'enseignant agit sur son propre DS
+ * ou rattrapage, puis délègue les règles métier au service « rattrapages »
+ * (App\Libraries\RattrapageService).
  */
 class Rattrapage extends BaseController
 {
@@ -51,6 +54,7 @@ class Rattrapage extends BaseController
         $data['resources'] = $this->resourceModel->getAllResourcesForDropdown();
         $data['teachers'] = $this->teacherModel->getAllTeachersForDropdown();
         $data['etats'] = etats_rattrapage();
+        $data['perimetres'] = $this->perimetres();
 
         return view('rattrapage/index', $data);
     }
@@ -95,34 +99,13 @@ class Rattrapage extends BaseController
             return redirect()->back()->withInput();
         }
 
-        $convoques = $this->postedConvoques($this->studentModel->getCandidatsRattrapage($idDs));
-
-        if ($convoques === []) {
-            return redirect()->back()->withInput()
-                ->with('error', 'Sélectionnez au moins un étudiant à convoquer.');
+        try {
+            $id = service('rattrapages')->creer($ds, $this->postedData(), $this->postedCoches());
+        } catch (RegleMetierException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        // L'enseignant vient du DS, jamais d'un champ du formulaire
-        $rattrapageId = $this->rattrapageModel->createWithStudents(
-            ['id_ds' => $idDs, 'code' => $ds['enseignant_code'], 'mail_envoye' => 0] + $this->postedData(),
-            array_column($convoques, 'id')
-        );
-
-        if (!$rattrapageId) {
-            return redirect()->back()->withInput()->with('error', 'Erreur lors de la création du rattrapage');
-        }
-
-        // Les convocations ne partent qu'une fois le rattrapage enregistré
-        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($rattrapageId);
-        $allSent = $this->notifyStudents(
-            $convoques,
-            'Rattrapage le ' . date('d/m/Y', strtotime($rattrapage['date_rattrapage'])),
-            'rattrapage_cree',
-            $rattrapage
-        );
-        $this->rattrapageModel->markMailSent($rattrapageId, $allSent);
-
-        return redirect()->to(site_url('rattrapage/detail/' . $rattrapageId))
+        return redirect()->to(site_url('rattrapage/detail/' . $id))
             ->with('success', 'Rattrapage ajouté avec succès');
     }
 
@@ -131,7 +114,7 @@ class Rattrapage extends BaseController
      */
     public function detail(int $id)
     {
-        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
+        $rattrapage = service('rattrapages')->chargerAJour($id);
 
         if (!$rattrapage) {
             return redirect()->to(site_url('rattrapage'))->with('error', 'Rattrapage non trouvé');
@@ -146,6 +129,29 @@ class Rattrapage extends BaseController
         $data['peutModifier'] = $this->estResponsable($rattrapage) && $rattrapage['etat'] !== 'REFUSE';
 
         return view('rattrapage/detail', $data);
+    }
+
+    /**
+     * Feuille d'émargement imprimable : convoqués avec photo et case de signature
+     */
+    public function emargement(int $id)
+    {
+        $service = service('rattrapages');
+        $rattrapage = $service->chargerAJour($id);
+
+        if (! $rattrapage) {
+            return redirect()->to(site_url('rattrapage'))->with('error', 'Rattrapage non trouvé');
+        }
+
+        if ($rattrapage['etat'] === 'REFUSE') {
+            return redirect()->to(site_url('rattrapage/detail/' . $id))->with('error', 'Ce rattrapage est annulé : pas de feuille d\'émargement.');
+        }
+
+        return view('rattrapage/emargement', [
+            'rattrapage' => $rattrapage,
+            'students'   => $this->studentModel->getRattrapants($id, (int) $rattrapage['id_ds']),
+            'heureFin'   => $service->heureFin($rattrapage),
+        ]);
     }
 
     /**
@@ -181,31 +187,11 @@ class Rattrapage extends BaseController
             return redirect()->back()->withInput();
         }
 
-        $idDs = (int) $rattrapage['id_ds'];
-        $convoques = $this->postedConvoques($this->studentModel->getCandidatsRattrapage($idDs, $id));
-
-        if ($convoques === []) {
-            return redirect()->back()->withInput()
-                ->with('error', 'Sélectionnez au moins un étudiant, ou annulez le rattrapage.');
+        try {
+            service('rattrapages')->modifier($rattrapage, $this->postedData(), $this->postedCoches());
+        } catch (RegleMetierException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
-
-        $anciens = $this->studentModel->getRattrapants($id, $idDs);
-
-        if (!$this->rattrapageModel->updateWithStudents($id, $idDs, $this->postedData(), array_column($convoques, 'id'))) {
-            return redirect()->back()->withInput()->with('error', 'Erreur lors de la modification du rattrapage');
-        }
-
-        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
-        $date = date('d/m/Y', strtotime($rattrapage['date_rattrapage']));
-
-        // Seuls les étudiants concernés sont prévenus : les convoqués reçoivent
-        // les nouvelles modalités, ceux retirés de la liste une annulation.
-        $allSent = $this->notifyStudents($convoques, 'Modification du rattrapage du ' . $date, 'rattrapage_modifie', $rattrapage);
-        $this->rattrapageModel->markMailSent($id, $allSent);
-
-        $codesConvoques = array_column($convoques, 'id');
-        $retires = array_filter($anciens, static fn (array $s): bool => !in_array($s['id'], $codesConvoques, true));
-        $this->notifyStudents($retires, 'Rattrapage annulé pour le DS du ' . date('d/m/Y', strtotime($rattrapage['date_ds'])), 'rattrapage_annule', $rattrapage);
 
         return redirect()->to(site_url('rattrapage/detail/' . $id))->with('success', 'Rattrapage modifié avec succès');
     }
@@ -221,19 +207,11 @@ class Rattrapage extends BaseController
             return $redirect;
         }
 
-        $idDs = (int) $rattrapage['id_ds'];
-        $students = $this->studentModel->getRattrapants($id, $idDs);
-
-        if (!$this->rattrapageModel->annuler($id, $idDs)) {
-            return redirect()->to(site_url('rattrapage/detail/' . $id))->with('error', 'Erreur lors de l\'annulation du rattrapage');
+        try {
+            service('rattrapages')->annuler($rattrapage);
+        } catch (RegleMetierException $e) {
+            return redirect()->to(site_url('rattrapage/detail/' . $id))->with('error', $e->getMessage());
         }
-
-        $this->notifyStudents(
-            $students,
-            'Rattrapage annulé pour le DS du ' . date('d/m/Y', strtotime($rattrapage['date_ds'])),
-            'rattrapage_annule',
-            $rattrapage
-        );
 
         return redirect()->to(site_url('rattrapage'))->with('success', 'Rattrapage annulé avec succès.');
     }
@@ -267,43 +245,11 @@ class Rattrapage extends BaseController
     }
 
     /**
-     * Étudiants cochés dans le formulaire, limités aux candidats autorisés
-     *
-     * @param array $candidats lignes de StudentsModel::getCandidatsRattrapage()
+     * Cases « convoqué » cochées dans le formulaire, indexées par code étudiant
      */
-    private function postedConvoques(array $candidats): array
+    private function postedCoches(): array
     {
-        $coches = (array) ($this->request->getPost('convoque') ?? []);
-
-        return array_values(array_filter($candidats, static fn (array $s): bool => isset($coches[$s['id']])));
-    }
-
-    /**
-     * Envoie le même mail à une liste d'étudiants
-     *
-     * @return bool true si tous les envois ont réussi
-     */
-    private function notifyStudents(array $students, string $subject, string $view, array $rattrapage): bool
-    {
-        $allSent = true;
-
-        foreach ($students as $student) {
-            $sent = service('notifier')->send($student['email'], $subject, $view, [
-                'student'    => $student,
-                'rattrapage' => $rattrapage,
-            ]);
-            $allSent = $allSent && $sent;
-        }
-
-        return $allSent;
-    }
-
-    /**
-     * L'utilisateur connecté est-il l'enseignant de ce DS / rattrapage ?
-     */
-    private function estResponsable(array $row): bool
-    {
-        return session()->get('fonction') === 'ENS' && $row['enseignant_code'] === $this->userCode();
+        return (array) ($this->request->getPost('convoque') ?? []);
     }
 
     /**

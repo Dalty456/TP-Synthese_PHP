@@ -57,4 +57,29 @@ final class SgrdsHelperTest extends CIUnitTestCase
         $this->assertStringContainsString('etat-en-attente', $badge);
         $this->assertStringNotContainsString('<script>', $badge);
     }
+
+    public function testPhotoEtudiantUrl(): void
+    {
+        $this->assertStringContainsString('assets/images/avatar-defaut.svg', photo_etudiant_url([]));
+        $this->assertStringContainsString('assets/images/avatar-defaut.svg', photo_etudiant_url(['code' => 'ab123456', 'photo' => null]));
+
+        $url = photo_etudiant_url(['code' => 'ab123456', 'photo' => 'ab123456.png']);
+        $this->assertStringContainsString('etudiants/photo/ab123456', $url);
+        $this->assertStringNotContainsString('assets/', $url);
+
+        // Les listes du modèle renvoient le code sous la clé « id »
+        $this->assertStringContainsString('etudiants/photo/ab123456', photo_etudiant_url(['id' => 'ab123456', 'photo' => 'ab123456.png']));
+    }
+
+    public function testPhotoEnseignantUrl(): void
+    {
+        $this->assertStringContainsString('assets/images/avatar-defaut.svg', photo_enseignant_url(['code' => 'de000000', 'photo' => null]));
+
+        $url = photo_enseignant_url(['code' => 'de000000', 'photo' => 'de000000.png']);
+        $this->assertStringContainsString('enseignants/photo/de000000?v=de000000.png', $url);
+
+        // Ancienne valeur « assets/images/profil/... » : même adresse, plus de chemin public
+        $ancienne = photo_enseignant_url(['code' => 'de000000', 'photo' => 'assets/images/profil/de000000.png']);
+        $this->assertSame($url, $ancienne);
+    }
 }

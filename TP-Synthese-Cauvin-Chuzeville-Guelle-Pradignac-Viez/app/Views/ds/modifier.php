@@ -91,6 +91,7 @@ MySGRDS | Modifier DS
                 <table class="students-table">
                     <thead>
                         <tr>
+                            <th class="photo-colonne">Photo</th>
                             <th>Identifiant</th>
                             <th>Nom</th>
                             <th>Prénom</th>
@@ -102,6 +103,7 @@ MySGRDS | Modifier DS
                     <tbody id="students-tbody">
                         <?php foreach ($students as $student): ?>
                         <tr>
+                            <td><img src="<?= esc(photo_etudiant_url($student), 'attr') ?>" alt="" class="photo-liste" loading="lazy"></td>
                             <td><?= esc($student['id']) ?></td>
                             <td><?= esc(strtoupper($student['nom'])) ?></td>
                             <td><?= esc(ucfirst($student['prenom'])) ?></td>
