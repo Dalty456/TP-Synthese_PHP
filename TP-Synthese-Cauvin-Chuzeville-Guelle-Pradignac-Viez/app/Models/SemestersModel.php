@@ -14,11 +14,6 @@ class SemestersModel extends Model
     protected $useSoftDeletes = false;
     protected $useTimestamps = false;
 
-    public function getAllSemesters()
-    {
-        return $this->select('code')->findAll();
-    }
-
     /**
      * Récupère tous les semestres pour un dropdown
      */

@@ -31,14 +31,6 @@ class AbsentModel extends Model
     }
 
     /**
-     * Compte les absences pour un DS
-     */
-    public function countAbsencesByDs(int $idDs): int
-    {
-        return $this->builder()->where('id_ds', $idDs)->countAllResults();
-    }
-
-    /**
      * Synchronise les absences d'un DS avec la liste fournie, sans tout
      * supprimer puis recréer : les absences conservées gardent leurs
      * convocations aux rattrapages, celles retirées les perdent.
