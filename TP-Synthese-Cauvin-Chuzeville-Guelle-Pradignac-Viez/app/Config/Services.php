@@ -57,12 +57,58 @@ class Services extends BaseService
     /**
      * Rangement des photos des étudiants (hors de public/).
      */
-    public static function studentPhotos(bool $getShared = true): \App\Libraries\StudentPhotoStorage
+    public static function studentPhotos(bool $getShared = true): \App\Libraries\PhotoStorage
     {
         if ($getShared) {
             return static::getSharedInstance('studentPhotos');
         }
 
-        return new \App\Libraries\StudentPhotoStorage();
+        return new \App\Libraries\PhotoStorage(WRITEPATH . 'uploads/etudiants');
+    }
+
+    /**
+     * Rangement des photos de profil des enseignants (hors de public/).
+     */
+    public static function teacherPhotos(bool $getShared = true): \App\Libraries\PhotoStorage
+    {
+        if ($getShared) {
+            return static::getSharedInstance('teacherPhotos');
+        }
+
+        return new \App\Libraries\PhotoStorage(WRITEPATH . 'uploads/enseignants');
+    }
+
+    /**
+     * Règles métier des DS (création, modification, refus) et mails associés.
+     */
+    public static function devoirs(bool $getShared = true): \App\Libraries\DsService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('devoirs');
+        }
+
+        return new \App\Libraries\DsService(
+            model(\App\Models\DsModel::class),
+            model(\App\Models\StudentsModel::class),
+            model(\App\Models\RattrapageModel::class),
+            static::notifier()
+        );
+    }
+
+    /**
+     * Règles métier des rattrapages (convocations, modification, annulation) et mails associés.
+     */
+    public static function rattrapages(bool $getShared = true): \App\Libraries\RattrapageService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('rattrapages');
+        }
+
+        return new \App\Libraries\RattrapageService(
+            model(\App\Models\RattrapageModel::class),
+            model(\App\Models\DsModel::class),
+            model(\App\Models\StudentsModel::class),
+            static::notifier()
+        );
     }
 }

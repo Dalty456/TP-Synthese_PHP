@@ -25,9 +25,8 @@ MySGRDS | Page Compte
         <div class="compte-left">
             <div class="profile-photo-block">
                 <?php
-                $photoPath = !empty($user['photo']) ? base_url($user['photo']) : base_url('assets/images/avatar-defaut.svg');
                 echo img([
-                    'src'   => $photoPath,
+                    'src'   => photo_enseignant_url($user),
                     'alt'   => 'Profil',
                     'class' => 'profile-photo-round'
                 ]);
