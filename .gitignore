@@ -41,18 +41,9 @@ desktop.ini
 *.bak
 *.tmp
 
-# --- Agent ---
-agent.md
-CLAUDE.md
-.claude
-
-
 # --- PDF ---
 *.pdf
 
-
-# --- graphify ---
-graphify-out/
 
 # --- Exports de cookies curl (contiennent des identifiants de session) ---
 -b
