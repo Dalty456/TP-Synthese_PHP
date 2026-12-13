@@ -1,23 +1,16 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Réinitialiser le mot de passe</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
-</head>
-<body>
+<?= $this->extend('layouts/auth') ?>
 
-<div class="auth-container">
+<?= $this->section('title') ?>Réinitialiser le mot de passe<?= $this->endSection() ?>
 
-    <h1>Réinitialiser le mot de passe</h1>
+<?= $this->section('content') ?>
+    <h1 class="auth-title">Réinitialiser le mot de passe</h1>
 
     <?php if (!empty($error)) : ?>
-        <p style="color:red;"><?= esc($error) ?></p>
+        <p class="alert-error"><?= esc($error) ?></p>
     <?php endif; ?>
 
     <?php helper('form'); ?>
     <?= form_open('reinitialiser/' . esc($token)); ?>
-
         <table>
             <tr>
                 <th>
@@ -43,13 +36,9 @@
                 </td>
             </tr>
         </table>
-
     <?= form_close(); ?>
 
-    <p>
+    <p class="auth-links">
         <a href="<?= site_url('connecter'); ?>">Retour au login</a>
     </p>
-</div>
-
-</body>
-</html>
+<?= $this->endSection() ?>

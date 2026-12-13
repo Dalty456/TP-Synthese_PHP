@@ -80,6 +80,7 @@ MySGRDS | Visionner DS
                 <table class="students-table">
                     <thead>
                         <tr>
+                            <th class="photo-colonne">Photo</th>
                             <th>Identifiant</th>
                             <th>Nom</th>
                             <th>Prénom</th>
@@ -92,6 +93,7 @@ MySGRDS | Visionner DS
                         <?php if (!empty($students)): ?>
                             <?php foreach ($students as $student): ?>
                                 <tr>
+                                    <td><img src="<?= esc(photo_etudiant_url($student), 'attr') ?>" alt="" class="photo-liste" loading="lazy"></td>
                                     <td><?= esc($student['id']) ?></td>
                                     <td><?= esc(strtoupper($student['nom'])) ?></td>
                                     <td><?= esc(ucfirst($student['prenom'])) ?></td>
@@ -106,7 +108,7 @@ MySGRDS | Visionner DS
                             <?php endforeach; ?>
                             <?php for ($i = count($students ?? []); $i < 10; $i++): ?>
                                 <tr class="empty-row">
-                                    <?php for ($j = 0; $j < 6; $j++): ?>
+                                    <?php for ($j = 0; $j < 7; $j++): ?>
                                         <td></td>
                                     <?php endfor; ?>
                                 </tr>
@@ -114,7 +116,7 @@ MySGRDS | Visionner DS
 
                         <?php else: ?>
                             <tr>
-                                <td colspan="6" class="no-data">Aucun élève trouvé</td>
+                                <td colspan="7" class="no-data">Aucun élève trouvé</td>
                             </tr>
                         <?php endif; ?>
 
@@ -122,7 +124,7 @@ MySGRDS | Visionner DS
                 </table>
 
                 <div class="pagination-container">
-                    <?= $pager->links('default', 'default_full') ?>
+                    <?= $pager->links('default', 'sgrds_full') ?>
                 </div>
             </div>
         </div>

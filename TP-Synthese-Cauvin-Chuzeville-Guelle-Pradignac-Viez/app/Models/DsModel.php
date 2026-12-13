@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use CodeIgniter\Database\BaseBuilder;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Model;
 
 class DsModel extends Model
@@ -19,7 +20,8 @@ class DsModel extends Model
      * Récupère la liste des DS avec pagination et filtres
      *
      * Filtres reconnus : keyword, resource, semester, teacher (code),
-     * etat, student (code, nom ou prénom d'un absent), date_debut, date_fin.
+     * etat, student (code, nom ou prénom d'un absent), date_debut, date_fin,
+     * owner (code d'un enseignant : ses DS et ceux de ses ressources).
      */
     public function getPaginatedDS(int $perPage, array $filters = [])
     {
@@ -63,6 +65,17 @@ class DsModel extends Model
 
         if (!empty($filters['etat'])) {
             $this->where('ds.etat', $filters['etat']);
+        }
+
+        if (!empty($filters['owner'])) {
+            $owner = $filters['owner'];
+            $this->groupStart()
+                 ->where('ds.codeenseignant', $owner)
+                 ->orWhereIn('ds.coderessource', static fn (BaseBuilder $builder) => $builder
+                     ->select('er.coderessource')
+                     ->from('enseignant_ressource er')
+                     ->where('er.codeenseignant', $owner))
+                 ->groupEnd();
         }
 
         if (!empty($filters['student'])) {
@@ -158,9 +171,12 @@ class DsModel extends Model
         } else {
             $actuel = $this->find($id);
 
+            // Un DS REFUSE sans absent l'était automatiquement (rien à rattraper) : on
+            // le rouvre si des absents sont ajoutés. Avec des absents, c'est un refus
+            // de l'enseignant (avec ou sans commentaire), conservé.
             if ($absences === []) {
                 $data['etat'] = 'REFUSE';
-            } elseif ($actuel['etat'] === 'REFUSE' && empty($actuel['commentaire'])) {
+            } elseif ($actuel['etat'] === 'REFUSE' && $absentModel->getCodesByDs((int) $id) === []) {
                 $data['etat'] = 'EN ATTENTE';
             }
 
@@ -200,53 +216,59 @@ class DsModel extends Model
     /**
      * Remet en cohérence l'état des rattrapages et des DS (tous, ou un seul).
      *
-     * - un rattrapage PREVU dont la date est passée devient TERMINE ;
-     * - un DS sans absent est REFUSE (rien à rattraper) ;
-     * - un DS ayant un rattrapage PREVU est PREVU ;
-     * - un DS PREVU dont tous les rattrapages sont passés est TERMINE ;
-     * - un DS PREVU dont les rattrapages ont tous été annulés repasse EN ATTENTE.
+     * Un rattrapage PREVU devient TERMINE une fois son heure de fin passée
+     * (date + heure de début + durée). L'état d'un DS est ensuite déduit des
+     * données, quel que soit son état précédent :
+     * - aucun absent : REFUSE (rien à rattraper) ;
+     * - au moins un rattrapage PREVU : PREVU ;
+     * - au moins un absent convoqué à aucun rattrapage (hors annulés) : EN ATTENTE ;
+     * - sinon (tous les absents ont passé leur rattrapage) : TERMINE.
      *
-     * Un rattrapage annulé et un DS refusé par l'enseignant ne sont jamais
-     * modifiés ici. Chaque règle est une seule requête UPDATE (auparavant :
-     * une requête par ligne, à chaque affichage de liste).
+     * Un rattrapage annulé et un DS refusé par l'enseignant (REFUSE avec des
+     * absents) ne sont jamais modifiés ici. Trois requêtes UPDATE au total,
+     * quel que soit le nombre de DS.
      */
     public function recalculerEtats(?int $idDs = null): void
     {
-        $today = date('Y-m-d');
+        $maintenant = Time::now()->toDateTimeString();
 
         $filtreRattrapage = $idDs === null ? '' : ' AND id_ds = ?';
         $filtreDs         = $idDs === null ? '' : ' AND ds.id_ds = ?';
         $id               = $idDs === null ? [] : [$idDs];
 
-        $aRattrapage = static fn (string $etat): string => "EXISTS (SELECT 1 FROM rattrapage r WHERE r.id_ds = ds.id_ds AND r.etat = '{$etat}')";
-
         $this->db->query(
-            "UPDATE rattrapage SET etat = 'TERMINE' WHERE etat = 'PREVU' AND date_rattrapage < ?" . $filtreRattrapage,
-            [$today, ...$id]
+            "UPDATE rattrapage SET etat = 'TERMINE'
+              WHERE etat = 'PREVU'
+                AND date_rattrapage + COALESCE(heure_debut, TIME '00:00') + duree_minutes * INTERVAL '1 minute' <= CAST(? AS TIMESTAMP)" . $filtreRattrapage,
+            [$maintenant, ...$id]
         );
+
+        $aDesAbsents = 'EXISTS (SELECT 1 FROM absence a WHERE a.id_ds = ds.id_ds)';
 
         $this->db->query(
             "UPDATE ds SET etat = 'REFUSE'
-              WHERE ds.etat <> 'REFUSE'
-                AND NOT EXISTS (SELECT 1 FROM absence a WHERE a.id_ds = ds.id_ds)" . $filtreDs,
+              WHERE ds.etat <> 'REFUSE' AND NOT {$aDesAbsents}" . $filtreDs,
             $id
         );
 
-        $this->db->query(
-            "UPDATE ds SET etat = 'PREVU'
-              WHERE ds.etat IN ('EN ATTENTE', 'TERMINE') AND " . $aRattrapage('PREVU') . $filtreDs,
-            $id
-        );
+        $etatAttendu = "CASE
+                WHEN EXISTS (SELECT 1 FROM rattrapage r WHERE r.id_ds = ds.id_ds AND r.etat = 'PREVU') THEN 'PREVU'
+                WHEN EXISTS (
+                    SELECT 1 FROM absence a
+                     WHERE a.id_ds = ds.id_ds
+                       AND NOT EXISTS (
+                           SELECT 1 FROM rattrapants rt
+                             JOIN rattrapage r ON r.id_rattrapage = rt.id_rattrapage
+                            WHERE r.id_ds = ds.id_ds AND r.etat <> 'REFUSE' AND rt.codeetudiant = a.code
+                       )
+                ) THEN 'EN ATTENTE'
+                ELSE 'TERMINE'
+            END::etat";
 
         $this->db->query(
-            "UPDATE ds SET etat = 'TERMINE'
-              WHERE ds.etat = 'PREVU' AND NOT " . $aRattrapage('PREVU') . ' AND ' . $aRattrapage('TERMINE') . $filtreDs,
-            $id
-        );
-
-        $this->db->query(
-            "UPDATE ds SET etat = 'EN ATTENTE'
-              WHERE ds.etat = 'PREVU' AND NOT " . $aRattrapage('PREVU') . ' AND NOT ' . $aRattrapage('TERMINE') . $filtreDs,
+            "UPDATE ds SET etat = {$etatAttendu}
+              WHERE ds.etat <> 'REFUSE' AND {$aDesAbsents}
+                AND ds.etat IS DISTINCT FROM {$etatAttendu}" . $filtreDs,
             $id
         );
     }

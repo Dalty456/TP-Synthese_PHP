@@ -2,7 +2,7 @@ document.getElementById('semester').addEventListener('change', function () {
     const semester = this.value;
     const baseUrl = document.body.getAttribute('data-base-url') || '';
 
-    fetch(baseUrl + 'ds/getResourcesBySemester?semester=' + encodeURIComponent(semester))
+    fetch(baseUrl + 'ds/ressources-par-semestre?semester=' + encodeURIComponent(semester))
         .then(response => response.json())
         .then(data => {
             const resourceSelect = document.getElementById('resource');
@@ -33,7 +33,7 @@ document.getElementById('semester').addEventListener('change', function () {
         });
 
     const keyword = document.getElementById('student-search').value;
-    fetch(baseUrl + 'ds/getStudentsBySemester?semester=' + encodeURIComponent(semester) + '&keyword=' + encodeURIComponent(keyword))
+    fetch(baseUrl + 'ds/etudiants-par-semestre?semester=' + encodeURIComponent(semester) + '&keyword=' + encodeURIComponent(keyword))
         .then(response => response.json())
         .then(data => {
             const tbody = document.getElementById('students-tbody');
@@ -43,6 +43,7 @@ document.getElementById('semester').addEventListener('change', function () {
                 data.forEach(student => {
                     const row = document.createElement('tr');
                     row.innerHTML = `
+                        <td><img src="${escapeHtml(student.photo_url)}" alt="" class="photo-liste" loading="lazy"></td>
                         <td>${escapeHtml(student.id)}</td>
                         <td>${escapeHtml(student.nom)}</td>
                         <td>${escapeHtml(student.prenom)}</td>
@@ -60,13 +61,13 @@ document.getElementById('semester').addEventListener('change', function () {
                 for (let i = data.length; i < 10; i++) {
 
                     const row = document.createElement('tr');
-                    row.innerHTML = `<tr class="empty-row"> <td></td>`.repeat(6) + `</tr>`;
+                    row.innerHTML = `<tr class="empty-row"> <td></td>`.repeat(7) + `</tr>`;
                     tbody.appendChild(row);
                 }
 
             } else {
                 const row = document.createElement('tr');
-                row.innerHTML = '<td colspan="6" style="text-align:center;">Aucun étudiant trouvé</td>';
+                row.innerHTML = '<td colspan="7" style="text-align:center;">Aucun étudiant trouvé</td>';
                 tbody.appendChild(row);
             }
         })
@@ -85,7 +86,7 @@ document.getElementById('resource').addEventListener('change', function () {
         return;
     }
 
-    fetch(baseUrl + 'ds/getTeachersByResource?resource=' + encodeURIComponent(resource))
+    fetch(baseUrl + 'ds/enseignants-par-ressource?resource=' + encodeURIComponent(resource))
         .then(response => response.json())
         .then(data => {
             const teacherSelect = document.getElementById('teacher');

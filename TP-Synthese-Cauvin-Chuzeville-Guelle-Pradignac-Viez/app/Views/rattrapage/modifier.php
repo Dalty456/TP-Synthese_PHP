@@ -127,6 +127,7 @@ MySGRDS | Modifier Rattrapage
                 <table class="students-table">
                     <thead>
                         <tr>
+                            <th class="photo-colonne">Photo</th>
                             <th>Identifiant</th>
                             <th>Nom</th>
                             <th>Prénom</th>
@@ -139,6 +140,7 @@ MySGRDS | Modifier Rattrapage
                         <?php if (!empty($students)): ?>
                             <?php foreach ($students as $student): ?>
                             <tr>
+                                <td><img src="<?= esc(photo_etudiant_url($student), 'attr') ?>" alt="" class="photo-liste" loading="lazy"></td>
                                 <td><?= esc($student['id']) ?></td>
                                 <td><?= esc(strtoupper($student['nom'])) ?></td>
                                 <td><?= esc(ucfirst($student['prenom'])) ?></td>
@@ -156,7 +158,7 @@ MySGRDS | Modifier Rattrapage
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr class="empty-row">
-                                <td colspan="6" style="text-align: center;">Aucun étudiant absent</td>
+                                <td colspan="7" style="text-align: center;">Aucun étudiant absent</td>
                             </tr>
                         <?php endif; ?>
                     </tbody>

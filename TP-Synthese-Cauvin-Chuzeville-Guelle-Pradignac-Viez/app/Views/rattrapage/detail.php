@@ -94,6 +94,7 @@ MySGRDS | Visionner Rattrapage
                 <table class="students-table">
                     <thead>
                         <tr>
+                            <th class="photo-colonne">Photo</th>
                             <th>Identifiant</th>
                             <th>Nom</th>
                             <th>Prénom</th>
@@ -106,6 +107,7 @@ MySGRDS | Visionner Rattrapage
                         <?php if (!empty($students)): ?>
                             <?php foreach ($students as $student): ?>
                                 <tr>
+                                    <td><img src="<?= esc(photo_etudiant_url($student), 'attr') ?>" alt="" class="photo-liste" loading="lazy"></td>
                                     <td><?= esc($student['id']) ?></td>
                                     <td><?= esc(strtoupper($student['nom'])) ?></td>
                                     <td><?= esc(ucfirst($student['prenom'])) ?></td>
@@ -118,7 +120,7 @@ MySGRDS | Visionner Rattrapage
                             <?php endforeach; ?>
                             <?php for ($i = count($students ?? []); $i < 10; $i++): ?>
                                 <tr class="empty-row">
-                                    <?php for ($j = 0; $j < 6; $j++): ?>
+                                    <?php for ($j = 0; $j < 7; $j++): ?>
                                         <td></td>
                                     <?php endfor; ?>
                                 </tr>
@@ -133,20 +135,25 @@ MySGRDS | Visionner Rattrapage
                 </table>
 
                 <div class="pagination-container">
-                    <?= $pager->links('default', 'default_full') ?>
+                    <?= $pager->links('default', 'sgrds_full') ?>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Bouton d'action -->
-    <?php if ($peutModifier): ?>
+    <!-- Boutons d'action -->
     <div class="action-buttons">
+        <?php if ($rattrapage['etat'] !== 'REFUSE'): ?>
+        <a href="<?= site_url('rattrapage/emargement/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-imprimer" target="_blank" rel="noopener">
+            Feuille d'émargement
+        </a>
+        <?php endif; ?>
+        <?php if ($peutModifier): ?>
         <a href="<?= site_url('rattrapage/modifier/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-validate">
             <span class="btn-icon">✎</span> Modifier le rattrapage
         </a>
+        <?php endif; ?>
     </div>
-    <?php endif; ?>
 </div>
 
 <?= $this->endSection() ?>

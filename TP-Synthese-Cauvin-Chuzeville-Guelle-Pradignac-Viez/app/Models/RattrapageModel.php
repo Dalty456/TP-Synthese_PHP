@@ -32,7 +32,8 @@ class RattrapageModel extends Model
      * Récupère la liste des rattrapages avec pagination et filtres
      *
      * Filtres reconnus : keyword, resource, semester, teacher (code),
-     * etat, student (code, nom ou prénom d'un convoqué), date_debut, date_fin.
+     * etat, student (code, nom ou prénom d'un convoqué), date_debut, date_fin,
+     * owner (code d'un enseignant : ses rattrapages, ceux de ses DS et de ses ressources).
      */
     public function getPaginatedRattrapages(int $perPage, array $filters = [])
     {
@@ -79,6 +80,18 @@ class RattrapageModel extends Model
 
         if (!empty($filters['etat'])) {
             $this->where('rattrapage.etat', $filters['etat']);
+        }
+
+        if (!empty($filters['owner'])) {
+            $owner = $filters['owner'];
+            $this->groupStart()
+                 ->where('rattrapage.code', $owner)
+                 ->orWhere('ds.codeenseignant', $owner)
+                 ->orWhereIn('ds.coderessource', static fn (BaseBuilder $builder) => $builder
+                     ->select('er.coderessource')
+                     ->from('enseignant_ressource er')
+                     ->where('er.codeenseignant', $owner))
+                 ->groupEnd();
         }
 
         if (!empty($filters['student'])) {
