@@ -21,6 +21,7 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | Données non échappées dans le HTML des mails | Mails rendus par des vues avec `esc()` | `app/Views/emails/` |
 | Longueur minimale du mot de passe : 6 dans la règle, « 8 » dans le message | 8 partout | `Auth.php`, `Profil.php` |
 | `generate_hash.php` à la racine | Supprimé | — |
+| Aucune limite aux tentatives de connexion (force brute sur les mots de passe) | Filtre `throttle` (Throttler CI4) sur `POST connecter` et `POST mot-de-passe-oublie` : 5 essais par minute et par IP, puis message « Trop de tentatives » | `app/Filters/ThrottleFilter.php`, `app/Config/Filters.php`, `app/Config/Routes.php`, `tests/unit/ThrottleFilterTest.php` |
 
 ## Architecture et MVC
 
@@ -82,8 +83,8 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 
 Non traité : fins de ligne mélangées (CRLF/LF) — la dernière convention de l'équipe est de
 conserver CRLF sur les fichiers déjà en CRLF ; normaliser demande un accord de l'équipe
-(gros diff, conflits sur les branches ouvertes). Limitation des tentatives de connexion
-(Throttler) et allègement des contrôleurs `DS` / `Rattrapage` (Library métier) restent à faire.
+(gros diff, conflits sur les branches ouvertes).
+L'allègement des contrôleurs `DS` / `Rattrapage` (Library métier) reste à faire.
 
 ## Choix à justifier dans le rapport
 
