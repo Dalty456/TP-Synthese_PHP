@@ -1,0 +1,197 @@
+/* Feuille d'émargement d'un rattrapage (écran + impression A4) */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #e9ecef;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+}
+
+.feuille {
+    max-width: 210mm;
+    margin: 20px auto;
+    padding: 15mm 12mm;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+
+.barre-outils {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.barre-outils button {
+    padding: 8px 20px;
+    border: 3px solid #FF9800;
+    border-radius: 8px;
+    background: #FFC227;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.entete {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 3px solid #FF9800;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+}
+
+.etablissement {
+    color: #555;
+    font-size: 11px;
+}
+
+h1 {
+    margin: 4px 0 0;
+    font-size: 20px;
+}
+
+.semestre {
+    border: 2px solid #000;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.infos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px 15px;
+    margin: 0 0 15px;
+}
+
+.infos-large {
+    grid-column: 1 / -1;
+}
+
+.infos dt {
+    color: #555;
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+.infos dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.liste {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.liste th,
+.liste td {
+    border: 1px solid #000;
+    padding: 4px 6px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.liste th {
+    background: #FFC227;
+    font-size: 11px;
+}
+
+.liste tr {
+    height: 16mm;
+}
+
+.liste thead tr {
+    height: auto;
+}
+
+.col-num {
+    width: 8mm;
+    text-align: center !important;
+}
+
+.col-photo {
+    width: 16mm;
+    text-align: center !important;
+}
+
+.col-photo img {
+    width: 12mm;
+    height: 14mm;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto;
+}
+
+.col-signature {
+    width: 45mm;
+}
+
+.nom {
+    font-weight: 600;
+}
+
+.vide {
+    text-align: center !important;
+    font-style: italic;
+}
+
+.bilan {
+    display: flex;
+    gap: 30px;
+    margin-top: 15px;
+}
+
+.signature-enseignant {
+    flex: 1;
+    min-height: 20mm;
+    border-bottom: 1px solid #000;
+}
+
+@page {
+    size: A4 portrait;
+    margin: 10mm;
+}
+
+@media print {
+    body {
+        background: #fff;
+    }
+
+    .feuille {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    .barre-outils {
+        display: none;
+    }
+
+    /* Couleurs de fond conservées à l'impression */
+    .liste th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* L'en-tête du tableau se répète sur chaque page, une ligne n'est jamais coupée */
+    .liste thead {
+        display: table-header-group;
+    }
+
+    .liste tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    .bilan {
+        break-inside: avoid;
+    }
+}

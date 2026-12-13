@@ -139,14 +139,19 @@ MySGRDS | Visionner Rattrapage
         </div>
     </div>
 
-    <!-- Bouton d'action -->
-    <?php if ($peutModifier): ?>
+    <!-- Boutons d'action -->
     <div class="action-buttons">
+        <?php if ($rattrapage['etat'] !== 'REFUSE'): ?>
+        <a href="<?= site_url('rattrapage/emargement/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-neutral" target="_blank" rel="noopener">
+            <span class="btn-icon">🖨</span> Feuille d'émargement
+        </a>
+        <?php endif; ?>
+        <?php if ($peutModifier): ?>
         <a href="<?= site_url('rattrapage/modifier/' . $rattrapage['id_rattrapage']) ?>" class="btn-action btn-validate">
             <span class="btn-icon">✎</span> Modifier le rattrapage
         </a>
+        <?php endif; ?>
     </div>
-    <?php endif; ?>
 </div>
 
 <?= $this->endSection() ?>
