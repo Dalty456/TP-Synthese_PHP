@@ -104,7 +104,8 @@ class StudentsModel extends Model
             etudiant.code as id,
             etudiant.nom,
             etudiant.prenom,
-            etudiant.classe
+            etudiant.classe,
+            etudiant.photo
         ')
         ->join('semestre s', 's.id_semestre = etudiant.id_semestre')
         ->where('s.code', $semesterCode);
@@ -147,6 +148,7 @@ class StudentsModel extends Model
             etudiant.nom,
             etudiant.prenom,
             etudiant.classe,
+            etudiant.photo,
             (CASE WHEN a.code IS NOT NULL THEN 1 ELSE 0 END) as absent,
             COALESCE(a.absencejustifie, 0) as justifie
         ');
@@ -268,6 +270,7 @@ class StudentsModel extends Model
             etudiant.prenom,
             etudiant.classe,
             etudiant.email,
+            etudiant.photo,
             1 as absent,
             COALESCE(a.absencejustifie, 0) as justifie
         ')

@@ -55,7 +55,7 @@ $photo = $session->get('photo');
                 <?php endif; ?>
 
                 <a class="btn btn-custom-profile" href="<?= site_url('profil') ?>">
-                    <img class="navbar-profile-img" src="<?= esc(!empty($photo) ? base_url($photo) : base_url('assets/images/avatar-defaut.svg'), 'attr') ?>" alt="Profil" />
+                    <img class="navbar-profile-img" src="<?= esc(photo_enseignant_url(['code' => $session->get('code'), 'photo' => $photo]), 'attr') ?>" alt="Profil" />
                 </a>
             </div>
         </div>

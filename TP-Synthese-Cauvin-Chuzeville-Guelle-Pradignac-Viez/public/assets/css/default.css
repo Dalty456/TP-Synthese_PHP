@@ -724,3 +724,16 @@ main.container {
     background-color: #5a6268;
     color: white;
 }
+/* Photo d'un étudiant dans les listes d'absents et de convoqués */
+.photo-colonne {
+    width: 48px;
+}
+
+.photo-liste {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    background-color: #eee;
+    vertical-align: middle;
+}

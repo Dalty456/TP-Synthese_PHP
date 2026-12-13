@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\RegleMetierException;
 use App\Models\DsModel;
 use App\Models\RattrapageModel;
 use App\Models\RessourceModel;
@@ -13,8 +14,9 @@ use App\Models\TeachersModel;
  * Gestion des devoirs surveillés.
  *
  * L'accès (connexion, rôle DE ou ENS) est contrôlé par les filtres déclarés
- * dans app/Config/Routes.php ; il ne reste ici que les contrôles qui
- * dépendent de la donnée (ex. : le DS appartient-il à l'enseignant ?).
+ * dans app/Config/Routes.php. Le contrôleur lit et valide la requête, vérifie
+ * que le DS appartient à l'enseignant, puis délègue les règles métier au
+ * service « devoirs » (App\Libraries\DsService).
  */
 class DS extends BaseController
 {
@@ -121,22 +123,15 @@ class DS extends BaseController
             return redirect()->back()->withInput();
         }
 
-        $semesterId = $this->semesterModel->getIdByCode((string) $this->request->getPost('semester'));
-
-        $dsId = $this->dsModel->saveWithAbsences(null, [
-            'id_semestre'    => $semesterId,
-            'date_ds'        => $this->request->getPost('date'),
-            'duree_minutes'  => duree_en_minutes((string) $this->request->getPost('duration')),
-            'type_exam'      => $this->request->getPost('type'),
-            'coderessource'  => $this->request->getPost('resource'),
-            'codeenseignant' => $this->request->getPost('teacher'),
-        ], $this->postedAbsences($semesterId));
-
-        if (!$dsId) {
-            return redirect()->back()->withInput()->with('error', 'Erreur lors de la création du DS');
+        try {
+            $dsId = service('devoirs')->creer([
+                'id_semestre'    => $this->semesterModel->getIdByCode((string) $this->request->getPost('semester')),
+                'coderessource'  => $this->request->getPost('resource'),
+                'codeenseignant' => $this->request->getPost('teacher'),
+            ] + $this->postedExam(), ...$this->postedAbsences());
+        } catch (RegleMetierException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
-
-        $this->notifyTeacher($dsId, 'Nouveau DS ajouté', 'ds_cree');
 
         return redirect()->to(site_url('ds/detail/' . $dsId))->with('success', 'DS ajouté avec succès');
     }
@@ -174,17 +169,11 @@ class DS extends BaseController
             return redirect()->back()->withInput();
         }
 
-        $saved = $this->dsModel->saveWithAbsences($id, [
-            'date_ds'       => $this->request->getPost('date'),
-            'duree_minutes' => duree_en_minutes((string) $this->request->getPost('duration')),
-            'type_exam'     => $this->request->getPost('type'),
-        ], $this->postedAbsences((int) $ds['id_semestre']));
-
-        if (!$saved) {
-            return redirect()->back()->withInput()->with('error', 'Erreur lors de la modification du DS');
+        try {
+            service('devoirs')->modifier($ds, $this->postedExam(), ...$this->postedAbsences());
+        } catch (RegleMetierException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
-
-        $this->notifyTeacher($id, 'DS modifié', 'ds_modifie');
 
         return redirect()->to(site_url('ds/detail/' . $id))->with('success', 'DS modifié avec succès');
     }
@@ -201,31 +190,23 @@ class DS extends BaseController
             return redirect()->to(site_url('ds'))->with('error', 'DS non trouvé');
         }
 
+        $detail = site_url('ds/detail/' . $id);
+
         if (!$this->estResponsable($ds)) {
-            return redirect()->to(site_url('ds/detail/' . $id))
-                ->with('error', 'Seul l\'enseignant du DS peut décider du rattrapage.');
-        }
-
-        if ($this->rattrapageModel->hasPrevuForDs($id)) {
-            return redirect()->to(site_url('ds/detail/' . $id))
-                ->with('error', 'Un rattrapage est prévu pour ce DS : annulez-le d\'abord.');
-        }
-
-        if ($ds['etat'] !== 'EN ATTENTE') {
-            return redirect()->to(site_url('ds/detail/' . $id))
-                ->with('error', 'Ce DS n\'est plus en attente de décision.');
+            return redirect()->to($detail)->with('error', 'Seul l\'enseignant du DS peut décider du rattrapage.');
         }
 
         if (!$this->validate(['commentaire' => 'permit_empty|max_length[500]'])) {
-            return redirect()->to(site_url('ds/detail/' . $id))->withInput();
+            return redirect()->to($detail)->withInput();
         }
 
-        if (!$this->dsModel->refuser($id, $this->request->getPost('commentaire'))) {
-            return redirect()->to(site_url('ds/detail/' . $id))->with('error', 'Erreur lors de l\'enregistrement.');
+        try {
+            service('devoirs')->refuser($ds, $this->request->getPost('commentaire'));
+        } catch (RegleMetierException $e) {
+            return redirect()->to($detail)->with('error', $e->getMessage());
         }
 
-        return redirect()->to(site_url('ds/detail/' . $id))
-            ->with('success', 'Le DS est marqué comme non rattrapé.');
+        return redirect()->to($detail)->with('success', 'Le DS est marqué comme non rattrapé.');
     }
 
     /**
@@ -255,13 +236,18 @@ class DS extends BaseController
     }
 
     /**
-     * API (DE) : étudiants d'un semestre
+     * API (DE) : étudiants d'un semestre, avec l'adresse de leur photo
      */
     public function getStudentsBySemester()
     {
         $semester = (string) $this->request->getGet('semester');
 
-        return $this->response->setJSON($this->studentModel->getBySemester($semester));
+        $students = array_map(
+            static fn (array $s): array => ['photo_url' => photo_etudiant_url($s)] + $s,
+            $this->studentModel->getBySemester($semester)
+        );
+
+        return $this->response->setJSON($students);
     }
 
     /**
@@ -277,25 +263,28 @@ class DS extends BaseController
     }
 
     /**
-     * Lit les absences cochées dans le formulaire, en ne gardant que les
-     * étudiants qui appartiennent bien au semestre du DS.
-     *
-     * @return array<string, bool> code étudiant => absence justifiée ?
+     * Date, durée et type du DS issus du formulaire validé
      */
-    private function postedAbsences(?int $semesterId): array
+    private function postedExam(): array
     {
-        $absents   = (array) ($this->request->getPost('absent') ?? []);
-        $justifies = (array) ($this->request->getPost('justifie') ?? []);
-        $valides   = $semesterId === null ? [] : $this->studentModel->getCodesBySemesterId($semesterId);
+        return [
+            'date_ds'       => $this->request->getPost('date'),
+            'duree_minutes' => duree_en_minutes((string) $this->request->getPost('duration')),
+            'type_exam'     => $this->request->getPost('type'),
+        ];
+    }
 
-        $absences = [];
-        foreach (array_keys($absents) as $code) {
-            if (in_array((string) $code, $valides, true)) {
-                $absences[(string) $code] = isset($justifies[$code]);
-            }
-        }
-
-        return $absences;
+    /**
+     * Cases « absent » et « justifié » cochées dans le formulaire
+     *
+     * @return array{0: array, 1: array}
+     */
+    private function postedAbsences(): array
+    {
+        return [
+            (array) ($this->request->getPost('absent') ?? []),
+            (array) ($this->request->getPost('justifie') ?? []),
+        ];
     }
 
     /**
@@ -309,27 +298,5 @@ class DS extends BaseController
         }
 
         return $resources;
-    }
-
-    /**
-     * Prévient par mail l'enseignant du DS (création ou modification)
-     */
-    private function notifyTeacher(int $idDs, string $subject, string $view): void
-    {
-        $ds = $this->dsModel->getDsWithDetails($idDs);
-
-        service('notifier')->send($ds['enseignant_email'], $subject, $view, [
-            'ds'      => $ds,
-            'absents' => $this->studentModel->getAllAbsentsForDs($idDs),
-            'lien'    => site_url('ds/detail/' . $idDs),
-        ]);
-    }
-
-    /**
-     * L'utilisateur connecté est-il l'enseignant de ce DS ?
-     */
-    private function estResponsable(array $ds): bool
-    {
-        return session()->get('fonction') === 'ENS' && $ds['enseignant_code'] === $this->userCode();
     }
 }

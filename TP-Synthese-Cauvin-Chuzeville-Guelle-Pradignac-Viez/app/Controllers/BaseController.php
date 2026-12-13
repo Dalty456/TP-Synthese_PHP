@@ -65,6 +65,16 @@ abstract class BaseController extends Controller
     }
 
     /**
+     * L'utilisateur connecté est-il l'enseignant de ce DS / rattrapage ?
+     *
+     * @param array<string, mixed> $row ligne portant la colonne enseignant_code
+     */
+    protected function estResponsable(array $row): bool
+    {
+        return session()->get('fonction') === 'ENS' && $row['enseignant_code'] === $this->userCode();
+    }
+
+    /**
      * Nombre de lignes par page demandé dans l'URL (10 par défaut, 100 au plus).
      */
     protected function perPage(): int
