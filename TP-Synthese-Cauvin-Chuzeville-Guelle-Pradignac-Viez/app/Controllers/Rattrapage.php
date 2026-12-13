@@ -132,7 +132,7 @@ class Rattrapage extends BaseController
      */
     public function detail(int $id)
     {
-        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
+        $rattrapage = $this->chargerAJour($id);
 
         if (!$rattrapage) {
             return redirect()->to(site_url('rattrapage'))->with('error', 'Rattrapage non trouvé');
@@ -154,7 +154,7 @@ class Rattrapage extends BaseController
      */
     public function emargement(int $id)
     {
-        $rattrapage = $this->rattrapageModel->getRattrapageWithDetails($id);
+        $rattrapage = $this->chargerAJour($id);
 
         if (! $rattrapage) {
             return redirect()->to(site_url('rattrapage'))->with('error', 'Rattrapage non trouvé');
@@ -169,6 +169,23 @@ class Rattrapage extends BaseController
             'students'   => $this->studentModel->getRattrapants($id, (int) $rattrapage['id_ds']),
             'heureFin'   => date('H:i', strtotime($rattrapage['heure_debut'] . ' +' . (int) $rattrapage['duree_minutes'] . ' minutes')),
         ]);
+    }
+
+    /**
+     * Rattrapage avec ses détails, après mise à jour des états de son DS :
+     * une page ouverte directement (lien d'un mail) affiche ainsi l'état réel.
+     */
+    private function chargerAJour(int $id): ?array
+    {
+        $rattrapage = $this->rattrapageModel->find($id);
+
+        if ($rattrapage === null) {
+            return null;
+        }
+
+        $this->dsModel->recalculerEtats((int) $rattrapage['id_ds']);
+
+        return $this->rattrapageModel->getRattrapageWithDetails($id);
     }
 
     /**
