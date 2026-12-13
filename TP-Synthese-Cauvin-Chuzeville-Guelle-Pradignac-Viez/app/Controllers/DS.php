@@ -52,6 +52,7 @@ class DS extends BaseController
         $data['resources'] = $this->resourceModel->getAllResourcesForDropdown();
         $data['teachers'] = $this->teacherModel->getAllTeachersForDropdown();
         $data['etats'] = etats_ds();
+        $data['perimetres'] = $this->perimetres();
 
         return view('ds/index', $data);
     }

@@ -38,3 +38,6 @@ jobs:
 
       - name: Vérifier la syntaxe PHP (app/ et public/)
         run: find app public -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Lancer les tests PHPUnit
+        run: vendor/bin/phpunit --no-coverage

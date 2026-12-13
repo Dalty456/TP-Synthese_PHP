@@ -163,39 +163,6 @@
     background-color: #FFC227;
 }
 
-.pagination-container .pagination {
-    display: flex;
-    gap: 5px;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.pagination-container .pagination li a,
-.pagination-container .pagination li span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 35px;
-    height: 35px;
-    border-radius: 50%;
-    background-color: #5ABD89;
-    color: white;
-    text-decoration: none;
-    font-weight: 700;
-    font-size: 0.9rem;
-    transition: background-color 0.2s;
-}
-
-.pagination-container .pagination li a:hover {
-    background-color: #009371;
-}
-
-.pagination-container .pagination li.active span {
-    background-color: #009371;
-    font-size: 1.1rem;
-}
-
 /* Boutons d'action - Styles déplacés dans default.css */
 .action-buttons {
     display: flex;

@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const teacherResources = JSON.parse(document.getElementById('resources-form').dataset.teacherResources || '[]');
 
     function loadResourcesForSemester(semester) {
-        fetch(`${baseUrl}profil/getResourcesBySemester?semester=${encodeURIComponent(semester)}`)
+        fetch(`${baseUrl}profil/ressources-par-semestre?semester=${encodeURIComponent(semester)}`)
             .then(response => response.json())
             .then(resources => {
                 resourcesList.innerHTML = ''; 
