@@ -71,6 +71,12 @@ de la correction faite pour chacun (matière pour les parties « Analyse » et
 | Photo des étudiants (page 12) | Envoi, remplacement et suppression de la photo dans le formulaire de gestion des étudiants, vignette dans la liste. Les fichiers sont rangés hors de `public/` (`writable/uploads/etudiants`) et servis par la route `etudiants/photo/(:alphanum)` du groupe `auth` : une photo d'étudiant est une donnée personnelle, elle n'est pas accessible sans connexion. Colonne `etudiant.photo` (`BD/BD.sql`, `BD/maj_v2.sql`, migration `AddPhotoToEtudiant`), `App\Libraries\StudentPhotoStorage` (service `studentPhotos`), contrôleur `PhotoEtudiant`, helper `photo_etudiant_url()` |
 | Redirection vers le login sur toutes les pages (page 12) | `AuthFilter`, avec retour sur la page demandée après connexion |
 
+## Nouvelles fonctionnalités (évolutions)
+
+| Besoin | Réalisation |
+| --- | --- |
+| Saisir les étudiants un par un est trop long à la rentrée (une promotion entière par semestre) | **Import CSV** dans Gestion > Étudiants (rôle DE) : colonnes `code;nom;prenom;email;semestre[;classe]`, séparateur `;` ou `,`, fichiers Excel acceptés (BOM, Windows-1252). Un identifiant existant est mis à jour (changement de semestre), sinon l'étudiant est créé. Import « tout ou rien » dans une transaction : à la moindre erreur rien n'est enregistré et chaque erreur est listée avec son numéro de ligne (semestre inconnu, doublon dans le fichier, règles de `StudentsModel`). Fichier modèle téléchargeable. `App\Libraries\StudentCsvImporter`, `GestionEtudiants::importForm/import/modeleCsv`, vue `gestion/etudiants/import`, `tests/unit/StudentCsvImporterTest.php` |
+
 ## Conformité au cours (audit de reprise)
 
 | Problème | Correction | Fichiers |
@@ -109,7 +115,7 @@ L'allègement des contrôleurs `DS` / `Rattrapage` (Library métier) reste à fa
 
 ## Non traité (hors périmètre de cette branche)
 
-- Import CSV des étudiants ; photo affichée ailleurs que dans la gestion (listes d'absents des DS et des rattrapages).
+- Photo affichée ailleurs que dans la gestion (listes d'absents des DS et des rattrapages).
 - Même erreur 500 sur le champ `code_actuel` à la modification d'un enseignant (`TeachersModel`, gestion des enseignants) : constatée, non corrigée ici.
 - La photo de profil des enseignants reste rangée dans `public/assets/images/profil` avec son propre code d'envoi (`Profil::update`) : à aligner sur `StudentPhotoStorage`.
 - Tests : helper, filtre de rôle et validation des modèles sont couverts ; les requêtes des modèles restent à tester avec une base de test.

@@ -52,6 +52,11 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
             $routes->post("gestion/{$path}/supprimer/(:segment)", "{$controller}::supprimer/$1");
         }
 
+        // Import en masse des étudiants (CSV)
+        $routes->get('gestion/etudiants/importer', 'GestionEtudiants::importForm');
+        $routes->post('gestion/etudiants/importer', 'GestionEtudiants::import');
+        $routes->get('gestion/etudiants/modele-csv', 'GestionEtudiants::modeleCsv');
+
         $routes->get('ds/ajouter', 'DS::ajout');
         $routes->post('ds/sauvegarder', 'DS::save');
         $routes->get('ds/modifier/(:num)', 'DS::modifier/$1');
