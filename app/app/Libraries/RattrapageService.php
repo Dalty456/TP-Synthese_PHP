@@ -61,6 +61,8 @@ class RattrapageService
             throw new RegleMetierException('Sélectionnez au moins un étudiant à convoquer.');
         }
 
+        $this->verifierDisponibilites($donnees, (string) $ds['enseignant_code'], $convoques);
+
         // L'enseignant vient du DS, jamais d'un champ du formulaire
         $id = $this->rattrapageModel->createWithStudents(
             ['id_ds' => $idDs, 'code' => $ds['enseignant_code'], 'mail_envoye' => 0] + $donnees,
@@ -104,6 +106,8 @@ class RattrapageService
             throw new RegleMetierException('Sélectionnez au moins un étudiant, ou annulez le rattrapage.');
         }
 
+        $this->verifierDisponibilites($donnees, (string) $rattrapage['code'], $convoques, $id);
+
         $anciens = $this->studentModel->getRattrapants($id, $idDs);
 
         if (! $this->rattrapageModel->updateWithStudents($id, $idDs, $donnees, array_column($convoques, 'id'))) {
@@ -138,6 +142,57 @@ class RattrapageService
         }
 
         $this->prevenirAnnulation($students, $rattrapage);
+    }
+
+    /**
+     * Refuse un créneau qui chevauche un autre rattrapage prévu pour la même
+     * salle, le même enseignant ou l'un des étudiants convoqués.
+     *
+     * @param array<string, mixed>       $donnees   date_rattrapage, heure_debut, duree_minutes, salle
+     * @param list<array<string, mixed>> $convoques lignes de convoques()
+     *
+     * @throws RegleMetierException
+     */
+    private function verifierDisponibilites(array $donnees, string $codeEnseignant, array $convoques, ?int $excluId = null): void
+    {
+        $debut = $this->minutes((string) $donnees['heure_debut']);
+        $fin   = $debut + (int) $donnees['duree_minutes'];
+        $codes = array_column($convoques, 'id');
+        $erreurs = [];
+
+        foreach ($this->rattrapageModel->getPrevusLeJour((string) $donnees['date_rattrapage'], $excluId) as $autre) {
+            $autreDebut = $this->minutes((string) $autre['heure_debut']);
+            $autreFin   = $autreDebut + (int) $autre['duree_minutes'];
+
+            if ($debut >= $autreFin || $autreDebut >= $fin) {
+                continue;
+            }
+
+            $creneau = substr((string) $autre['heure_debut'], 0, 5) . '-' . $this->heureFin($autre);
+
+            if (strcasecmp((string) $autre['salle'], (string) $donnees['salle']) === 0) {
+                $erreurs[] = 'La salle ' . $autre['salle'] . ' est déjà occupée de ' . $creneau . '.';
+            }
+
+            if ((string) $autre['code'] === $codeEnseignant) {
+                $erreurs[] = 'Vous organisez déjà un rattrapage de ' . $creneau . '.';
+            }
+
+            $communs = array_intersect_key($autre['etudiants'], array_flip($codes));
+
+            if ($communs !== []) {
+                $erreurs[] = 'Déjà convoqué(s) à un rattrapage de ' . $creneau . ' : ' . implode(', ', $communs) . '.';
+            }
+        }
+
+        if ($erreurs !== []) {
+            throw new RegleMetierException('Créneau en conflit. ' . implode(' ', $erreurs));
+        }
+    }
+
+    private function minutes(string $heure): int
+    {
+        return (int) substr($heure, 0, 2) * 60 + (int) substr($heure, 3, 2);
     }
 
     /**

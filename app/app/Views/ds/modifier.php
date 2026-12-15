@@ -47,6 +47,7 @@ MySGRDS | Modifier DS
                     'name' => 'date',
                     'id' => 'date',
                     'type' => 'date',
+                    'max' => date('Y-m-d'),
                     'class' => 'form-input',
                     'value' => set_value('date', $ds['date_ds']),
                     'required' => true

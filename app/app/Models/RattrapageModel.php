@@ -179,6 +179,40 @@ class RattrapageModel extends Model
     }
 
     /**
+     * Rattrapages prévus un jour donné, avec les étudiants convoqués
+     * (pour détecter les chevauchements de créneaux).
+     *
+     * @return list<array<string, mixed>> chaque ligne porte une clé « etudiants » : [code => « Prénom Nom »]
+     */
+    public function getPrevusLeJour(string $date, ?int $excluId = null): array
+    {
+        $builder = $this->where('date_rattrapage', $date)->where('etat', 'PREVU');
+
+        if ($excluId !== null) {
+            $builder->where('id_rattrapage !=', $excluId);
+        }
+
+        $rattrapages = $builder->findAll();
+
+        foreach ($rattrapages as &$r) {
+            $rows = $this->db->table('rattrapants rt')
+                             ->select('e.code, e.prenom, e.nom')
+                             ->join('etudiant e', 'e.code = rt.codeetudiant')
+                             ->where('rt.id_rattrapage', $r['id_rattrapage'])
+                             ->get()
+                             ->getResultArray();
+
+            $r['etudiants'] = [];
+            foreach ($rows as $row) {
+                $r['etudiants'][$row['code']] = trim($row['prenom'] . ' ' . $row['nom']);
+            }
+        }
+        unset($r);
+
+        return $rattrapages;
+    }
+
+    /**
      * Récupère les codes des étudiants convoqués à un rattrapage
      *
      * @return list<string>

@@ -256,7 +256,21 @@ class DS extends BaseController
     private function examRules(): array
     {
         return [
-            'date'     => 'required|valid_date[Y-m-d]',
+            'date'     => [
+                'rules' => [
+                    'required',
+                    'valid_date[Y-m-d]',
+                    static function ($value, &$error = null): bool {
+                        if ($value > date('Y-m-d')) {
+                            $error = 'La date du DS ne peut pas être postérieure à aujourd\'hui.';
+
+                            return false;
+                        }
+
+                        return true;
+                    },
+                ],
+            ],
             'type'     => 'required|in_list[' . implode(',', array_keys(types_examen())) . ']',
             'duration' => 'required|regex_match[/^(?:[01]\d|2[0-3]):[0-5]\d$/]',
         ];
